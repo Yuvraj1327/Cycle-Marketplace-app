@@ -1,4 +1,4 @@
-# Cycle Marketplace — final project report (Step 12)
+# My Cycle Clinic — final project report (Step 12)
 
 Companion documents: `docs/final-project-audit.md` (findings), `docs/client-requirement-compliance.md` (per-requirement status), `docs/deployment-guide.md` (how to deploy), `docs/integration-audit.md`, `docs/api-integration-map.md`, `docs/storage-architecture.md`, `docs/database-schema.md`.
 

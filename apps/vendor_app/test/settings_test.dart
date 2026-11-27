@@ -176,11 +176,11 @@ ThemeMode appThemeMode(WidgetTester tester) =>
 void main() {
   group('theme persistence', () {
     test(
-      'SharedPreferences store round-trips every mode; junk means system',
+      'SharedPreferences store round-trips every mode; nothing saved or junk means light',
       () async {
         SharedPreferences.setMockInitialValues({});
         final first = await SharedPrefsThemeModeStore.create();
-        expect(first.load(), ThemeMode.system);
+        expect(first.load(), ThemeMode.light);
         for (final m in ThemeMode.values) {
           await first.save(m);
           expect((await SharedPrefsThemeModeStore.create()).load(), m);
@@ -188,7 +188,7 @@ void main() {
         SharedPreferences.setMockInitialValues({'theme_mode': 'sepia'});
         expect(
           (await SharedPrefsThemeModeStore.create()).load(),
-          ThemeMode.system,
+          ThemeMode.light,
         );
       },
     );
@@ -282,7 +282,7 @@ void main() {
         final store = MemoryThemeModeStore();
         await pumpSignedIn(tester, themeStore: store);
         await openSettings(tester);
-        expect(appThemeMode(tester), ThemeMode.system);
+        expect(appThemeMode(tester), ThemeMode.light);
         await tester.tap(find.text('Dark'));
         await tester.pumpAndSettle();
         expect(appThemeMode(tester), ThemeMode.dark);

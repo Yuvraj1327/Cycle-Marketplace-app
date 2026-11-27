@@ -235,7 +235,7 @@ class AccountScreen extends ConsumerWidget {
             padding: EdgeInsets.all(24),
             child: Center(
               child: Text(
-                'Cycle Marketplace · Vendor',
+                'My Cycle Clinic · Vendor',
                 style: TextStyle(color: context.palette.muted, fontSize: 12),
               ),
             ),

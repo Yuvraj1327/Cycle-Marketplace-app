@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,7 +97,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // Keeps the fixed bottom controls from overflowing at extreme accessibility font sizes.
         data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
         child: Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: context.palette.surface,
           body: Column(
             children: [
               Expanded(
@@ -105,7 +107,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       controller: _controller,
                       itemCount: _pages.length,
                       onPageChanged: (i) => setState(() => _index = i),
-                      itemBuilder: (_, i) => _OnboardingPage(data: _pages[i]),
+                      itemBuilder: (_, i) => _OnboardingPage(
+                        data: _pages[i],
+                        index: i,
+                        controller: _controller,
+                      ),
                     ),
                     Positioned(
                       top: mq.padding.top + 12,
@@ -135,10 +141,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _PageIndicator(count: _pages.length, index: _index),
+                        _PageIndicator(
+                          count: _pages.length,
+                          index: _index,
+                          onSelected: _goTo,
+                        ),
                         const SizedBox(height: 20),
                         FilledButton(
                           key: const Key('onboarding-primary'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(54),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
                           onPressed: _isLast
                               ? _finish
                               : () => _goTo(_index + 1),
@@ -171,64 +187,132 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
+/// Width / height of the supplied artwork (1086 x 1448).
+const _artworkAspect = 1086 / 1448;
+
+/// Room the title + description always get; the artwork takes whatever is left (up to its own height).
+const _textMinHeight = 190.0;
+
 class _OnboardingPage extends StatelessWidget {
-  const _OnboardingPage({required this.data});
+  const _OnboardingPage({
+    required this.data,
+    required this.index,
+    required this.controller,
+  });
   final _OnboardingPageData data;
+  final int index;
+  final PageController controller;
+
+  /// How far this page is from being the current one: 0 when centred, +-1 when a full page away.
+  double get _delta {
+    if (!controller.hasClients || !controller.position.haveDimensions) {
+      return 0;
+    }
+    return (controller.page ?? index.toDouble()) - index;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final text = Theme.of(context).textTheme;
-    return Column(
-      children: [
-        Expanded(
-          child: SizedBox(
-            width: double.infinity,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(32),
-              ),
-              child: Image.asset(
-                data.image,
-                fit: BoxFit.cover, // fills the area, crops (never stretches)
-                filterQuality: FilterQuality.high,
-                excludeFromSemantics: true,
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Show the artwork at its own ratio so the bike is never cropped; on short screens it shrinks to leave room for text.
+        final ideal = box.maxWidth / _artworkAspect;
+        final imageHeight = math.min(
+          ideal,
+          math.max(box.maxHeight - _textMinHeight, box.maxHeight * .5),
+        );
+        return Column(
+          children: [
+            SizedBox(
+              height: imageHeight,
+              width: double.infinity,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(32),
+                ),
+                child: ColoredBox(
+                  color: p.primary.withValues(alpha: .08),
+                  child: Image.asset(
+                    data.image,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.bottomCenter,
+                    filterQuality: FilterQuality.high,
+                    gaplessPlayback: true,
+                    excludeFromSemantics: true,
+                    frameBuilder: (_, child, frame, sync) => sync
+                        ? child
+                        : AnimatedOpacity(
+                            opacity: frame == null ? 0 : 1,
+                            duration: const Duration(milliseconds: 300),
+                            child: child,
+                          ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 24, 28, 12),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    data.title,
-                    textAlign: TextAlign.center,
-                    style: text.headlineSmall?.copyWith(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
-                      height: 1.2,
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, area) => SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 8),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: area.maxHeight - 24),
+                    // The copy fades and drifts as the page is dragged, so it reads as a calm hand-over.
+                    child: AnimatedBuilder(
+                      animation: controller,
+                      builder: (context, child) {
+                        final d = _delta;
+                        return Opacity(
+                          opacity: (1 - d.abs() * 1.6).clamp(0.0, 1.0),
+                          child: Transform.translate(
+                            offset: Offset(d * 48, 0),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  data.title,
+                                  textAlign: TextAlign.center,
+                                  style: text.headlineSmall?.copyWith(
+                                    fontSize: 27,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -.3,
+                                    color: p.primary,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                data.description,
+                                textAlign: TextAlign.center,
+                                style: text.bodyLarge?.copyWith(
+                                  color: p.muted,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    data.description,
-                    textAlign: TextAlign.center,
-                    style: text.bodyLarge?.copyWith(
-                      color: AppColors.muted,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -240,7 +324,9 @@ class _SkipButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: .85),
+      color: Colors.white.withValues(alpha: .92),
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: .25),
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -263,12 +349,18 @@ class _SkipButton extends StatelessWidget {
 }
 
 class _PageIndicator extends StatelessWidget {
-  const _PageIndicator({required this.count, required this.index});
+  const _PageIndicator({
+    required this.count,
+    required this.index,
+    required this.onSelected,
+  });
   final int count;
   final int index;
+  final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Semantics(
       label: 'Page ${index + 1} of $count',
       child: ExcludeSemantics(
@@ -276,18 +368,28 @@ class _PageIndicator extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < count; i++)
-              AnimatedContainer(
-                key: Key('onboarding-dot-$i'),
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOut,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                height: 8,
-                width: i == index ? 28 : 8,
-                decoration: BoxDecoration(
-                  color: i == index
-                      ? AppColors.primary
-                      : AppColors.mint.withValues(alpha: .6),
-                  borderRadius: BorderRadius.circular(4),
+              // Padded so each dot is an easy tap target for jumping to that page.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelected(i),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 10,
+                  ),
+                  child: AnimatedContainer(
+                    key: Key('onboarding-dot-$i'),
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOutCubic,
+                    height: 8,
+                    width: i == index ? 28 : 8,
+                    decoration: BoxDecoration(
+                      color: i == index
+                          ? p.primary
+                          : p.primary.withValues(alpha: .22),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
                 ),
               ),
           ],

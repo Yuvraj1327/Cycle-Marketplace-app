@@ -10,6 +10,11 @@ import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/google_button.dart';
 
+const _heroDeep = Color(0xFF07463B);
+const _heroImage = 'assets/images/onboarding/onboarding_1_find_your_cycle.jpg';
+
+/// Shared frame of the sign-in / sign-up pages: a branded green header (with the bike photo fading in from the right) and a rounded
+/// sheet that carries the form. On wide screens (web / tablet) the page is a centred column so the form never stretches.
 class _AuthScaffold extends StatelessWidget {
   const _AuthScaffold({
     required this.title,
@@ -18,37 +23,226 @@ class _AuthScaffold extends StatelessWidget {
   });
   final String title, subtitle;
   final Widget child;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(16),
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    const overlap = 30.0;
+    // the header gives way on short screens so the form (and the Google button) stays near the fold
+    final heroHeight =
+        (MediaQuery.sizeOf(context).height * .3).clamp(176.0, 250.0) + top;
+    final radius = BorderRadius.circular(14);
+    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide(color: c, width: w),
+    );
+    // inputs and the primary button, restyled for this sheet only (the rest of the app keeps the global theme)
+    final sheetTheme = theme.copyWith(
+      inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+        filled: true,
+        fillColor: dark ? const Color(0xFF1E2C28) : const Color(0xFFF3F7F5),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 17,
+        ),
+        prefixIconColor: p.muted,
+        suffixIconColor: p.muted,
+        border: border(p.line),
+        enabledBorder: border(p.line),
+        focusedBorder: border(p.primary, 1.8),
+        errorBorder: border(AppColors.danger),
+        focusedErrorBorder: border(AppColors.danger, 1.8),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(54),
+          shape: RoundedRectangleBorder(borderRadius: radius),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+
+    return Scaffold(
+      backgroundColor: _heroDeep,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Stack(
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: heroHeight,
+                child: const _AuthHeroBackdrop(),
+              ),
+              CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: heroHeight - overlap,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(24, top + 20, 24, 0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (context.canPop()) ...[
+                              Material(
+                                color: Colors.white.withValues(alpha: .16),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => context.pop(),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(8),
+                                    child: Icon(
+                                      Icons.arrow_back,
+                                      color: Colors.white,
+                                      size: 22,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                            ],
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: .16),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: .28),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.pedal_bike,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(top: 2),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'My Cycle Clinic',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Cycles, parts & servicing',
+                                      style: TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.pedal_bike,
-                    color: Colors.white,
-                    size: 32,
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(overlap),
+                        ),
+                      ),
+                      padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + bottom),
+                      child: Theme(
+                        data: sheetTheme,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -.4,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              subtitle,
+                              style: TextStyle(
+                                color: p.muted,
+                                fontSize: 15,
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            child,
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Text(title, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 6),
-                Text(subtitle, style: TextStyle(color: context.palette.muted)),
-                const SizedBox(height: 24),
-                child,
-              ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Green gradient with the bike photo fading in from the right.
+class _AuthHeroBackdrop extends StatelessWidget {
+  const _AuthHeroBackdrop();
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF0B6E5C), _heroDeep],
+      ),
+    ),
+    child: Align(
+      alignment: Alignment.centerRight,
+      child: FractionallySizedBox(
+        widthFactor: .62,
+        heightFactor: 1,
+        // two fades: sideways into the gradient, and downwards from the top so the brand lockup stays clear of the bike
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Colors.black],
+            stops: [.2, .58],
+          ).createShader(r),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Colors.transparent, Colors.black],
+              stops: [0, .6],
+            ).createShader(r),
+            child: Image.asset(
+              _heroImage,
+              fit: BoxFit.cover,
+              alignment: const Alignment(0, .55),
+              excludeFromSemantics: true,
             ),
           ),
         ),
@@ -102,7 +296,7 @@ class SplashScreen extends ConsumerWidget {
                   Icon(Icons.pedal_bike, color: Colors.white, size: 72),
                   SizedBox(height: 16),
                   Text(
-                    'Cycle Marketplace',
+                    'My Cycle Clinic',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 26,
@@ -159,7 +353,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _password = TextEditingController(),
       _phone = TextEditingController(),
       _code = TextEditingController();
-  bool _busy = false, _hide = true, _usePhone = false, _codeSent = false;
+  bool _busy = false,
+      _googleBusy = false,
+      _hide = true,
+      _usePhone = false,
+      _codeSent = false;
   String? _error;
 
   @override
@@ -190,8 +388,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  Future<void> _google() =>
-      _run(() => ref.read(authControllerProvider.notifier).signInWithGoogle());
+  Future<void> _google() async {
+    if (_busy) return;
+    setState(() => _googleBusy = true);
+    try {
+      await _run(
+        () => ref.read(authControllerProvider.notifier).signInWithGoogle(),
+      );
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
+  }
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
@@ -256,6 +463,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
                 decoration: const InputDecoration(
                   labelText: 'E-mail',
@@ -267,12 +475,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               TextFormField(
                 controller: _password,
                 obscureText: _hide,
+                textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.password],
                 decoration: InputDecoration(
                   labelText: 'Password',
                   prefixIcon: const Icon(Icons.lock_outline),
                   suffixIcon: IconButton(
-                    icon: Icon(_hide ? Icons.visibility_off : Icons.visibility),
+                    tooltip: _hide ? 'Show password' : 'Hide password',
+                    icon: Icon(
+                      _hide
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
                     onPressed: () => setState(() => _hide = !_hide),
                   ),
                 ),
@@ -334,16 +548,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             if (AppConfig.googleSignInSupported) ...[
               const OrDivider(),
-              GoogleSignInButton(onPressed: _busy ? null : _google),
+              GoogleSignInButton(
+                onPressed: _busy ? null : _google,
+                busy: _googleBusy,
+              ),
             ],
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text('New here?'),
+                Text(
+                  'New here?',
+                  style: TextStyle(color: context.palette.muted),
+                ),
                 TextButton(
-                  onPressed: () => context.push('/register'),
-                  child: const Text('Create an account'),
+                  onPressed: _busy ? null : () => context.push('/register'),
+                  child: const Text(
+                    'Create an account',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),
@@ -527,13 +751,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           ],
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text('Already registered?'),
+              Text(
+                'Already registered?',
+                style: TextStyle(color: context.palette.muted),
+              ),
               TextButton(
                 onPressed: () => context.go('/login'),
-                child: const Text('Sign in'),
+                child: const Text(
+                  'Sign in',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),

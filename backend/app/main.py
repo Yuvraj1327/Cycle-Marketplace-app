@@ -107,7 +107,7 @@ app = FastAPI(
     version="0.11.0",
     lifespan=lifespan,
     description=(
-        "Cycle Marketplace backend.\n\n"
+        "My Cycle Clinic backend.\n\n"
         "**Authentication:** sign in with Supabase Auth (email or phone) in the client, then send "
         "`Authorization: Bearer <access_token>`. Tokens are signature-, expiry-, issuer- and audience-verified here. "
         "Roles (`customer`, `vendor`, `admin`) are read from the database, never from the client.\n\n"

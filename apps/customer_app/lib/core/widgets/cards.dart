@@ -12,9 +12,12 @@ import '../utils/format.dart';
 import 'common.dart';
 
 class ProductCard extends ConsumerWidget {
-  const ProductCard(this.product, {super.key, this.width});
+  const ProductCard(this.product, {super.key, this.width, this.badge});
   final ProductSummary product;
   final double? width;
+
+  /// Optional pill over the bottom-left of the image (e.g. "Featured"); an out-of-stock tag takes its place.
+  final String? badge;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,6 +88,12 @@ class ProductCard extends ConsumerWidget {
                         bottom: 8,
                         left: 8,
                         child: _Tag('Out of stock', AppColors.danger),
+                      )
+                    else if (badge != null)
+                      Positioned(
+                        bottom: 8,
+                        left: 8,
+                        child: _Tag(badge!, context.palette.primary),
                       ),
                   ],
                 ),
@@ -267,6 +276,8 @@ class CartButton extends ConsumerWidget {
       onPressed: () => context.push('/cart'),
       icon: Badge(
         isLabelVisible: n > 0,
+        backgroundColor: context.palette.primary,
+        textColor: Colors.white,
         label: Text(n > 99 ? '99+' : '$n'),
         child: const Icon(Icons.shopping_cart_outlined),
       ),
@@ -275,7 +286,9 @@ class CartButton extends ConsumerWidget {
 }
 
 class NotificationsButton extends ConsumerWidget {
-  const NotificationsButton({super.key});
+  /// [dot] shows a plain red dot for unread notifications instead of the count.
+  const NotificationsButton({super.key, this.dot = false});
+  final bool dot;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final n = ref
@@ -286,7 +299,8 @@ class NotificationsButton extends ConsumerWidget {
       onPressed: () => context.push('/notifications'),
       icon: Badge(
         isLabelVisible: n > 0,
-        label: Text('$n'),
+        smallSize: dot ? 9 : null,
+        label: dot ? null : Text('$n'),
         child: const Icon(Icons.notifications_none),
       ),
     );

@@ -119,6 +119,13 @@ void main() {
     expect(find.text(titles[1]), findsOneWidget);
   });
 
+  testWidgets('tapping a dot jumps to that page', (tester) async {
+    await pumpOnboarding(tester, store: FakeOnboardingStore(completed: false));
+    await tester.tap(find.byKey(const Key('onboarding-dot-2')));
+    await tester.pumpAndSettle();
+    expect(find.text(titles[2]), findsOneWidget);
+  });
+
   testWidgets('Skip goes to login and is remembered', (tester) async {
     final store = FakeOnboardingStore(completed: false);
     await pumpOnboarding(tester, store: store);

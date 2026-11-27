@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../core/widgets/cards.dart';
 import '../../core/widgets/common.dart';
 import '../home/screens.dart';
+import 'category_art.dart';
 import '../products/providers.dart';
 
 class CategoriesScreen extends ConsumerWidget {
@@ -65,6 +66,12 @@ class CategoriesScreen extends ConsumerWidget {
                                       ? AppNetworkImage(
                                           c.imageUrl,
                                           icon: kindIcon(c.kind),
+                                        )
+                                      : categoryIconAsset(c) != null
+                                      ? Image.asset(
+                                          categoryIconAsset(c)!,
+                                          fit: BoxFit.contain,
+                                          excludeFromSemantics: true,
                                         )
                                       : Icon(
                                           kindIcon(c.kind),

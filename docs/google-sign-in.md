@@ -27,6 +27,18 @@ The role of a new account is decided by the database trigger from the **sign-up 
 
 If you want Google-first vendor registration, it needs a deliberate backend change (e.g. an admin-approved role promotion via `scripts.promote_admin`-style tooling or a controlled "claim vendor" function). That is a role-authorization decision, so it was not made here.
 
+## Web (Chrome)
+
+`google_sign_in` has no native chooser in a browser, so on the web the same button uses **Supabase's browser OAuth flow** (`signInWithOAuth(google)`): the page goes to Google, then back to the app's own origin with a session, and the usual `/auth/me` role/status check runs. No client ID is needed in the app for this; only the Supabase Google provider (enabled, with the Web client ID + secret) and the Web client's redirect URI `https://<project-ref>.supabase.co/auth/v1/callback` (already required above).
+
+One extra step: **Supabase -> Authentication -> URL Configuration -> Redirect URLs** must allow the origin you run on. Locally run on a fixed port so it stays stable:
+
+```bash
+flutter run -d chrome --web-port 5000 --dart-define-from-file=dart_defines.dev.json
+```
+
+and add `http://localhost:5000/**` (customer app) and e.g. `http://localhost:5001/**` (vendor app) to the Redirect URLs, plus your deployed web origin. "Skip nonce checks" is not needed for this flow. Desktop (macOS/Windows/Linux) builds still do not show the button.
+
 ## Configuration
 
 Add to each app's `.env` (already added as empty placeholders), or pass with `--dart-define` / `dart_defines.*.json` (these win over `.env`):

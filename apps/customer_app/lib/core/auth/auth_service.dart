@@ -17,7 +17,10 @@ class AuthCancelled implements Exception {
 }
 
 class GoogleSignInResult {
-  const GoogleSignInResult({this.displayName});
+  const GoogleSignInResult({this.displayName, this.redirecting = false});
+
+  /// Web: the browser is leaving for Google and comes back signed in, so there is nothing more to do in this page.
+  final bool redirecting;
 
   /// The name on the Google account, used only to fill an EMPTY profile name after sign-in.
   final String? displayName;

@@ -16,6 +16,10 @@ Future<({FakeAuthService auth, StubAdapter http})> pumpApp(
   FakeAuthService? auth,
   Responder? responder,
 }) async {
+  // a phone-sized screen, like the app is used on (the default 800x600 test surface hides the lower half of the sign-in sheet)
+  tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   final a = auth ?? FakeAuthService(token: null);
   final http = StubAdapter(
     responder ??

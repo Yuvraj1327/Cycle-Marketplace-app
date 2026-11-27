@@ -80,7 +80,7 @@ describe('dashboard', () => {
     expect(approvals).toHaveAttribute('href', '/vendors?verification_status=pending')
     expect(within(approvals).getByText('3')).toBeInTheDocument()
     expect(within(screen.getByRole('link', { name: /^Service bookings\s*5$/ })).getByText('5')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /Cycle Marketplace: buy cycles/ })).toHaveAttribute('width', '2172')
+    expect(screen.getByRole('img', { name: /My Cycle Clinic: buy cycles/ })).toHaveAttribute('width', '2172')
   })
 
   it('platform health reflects the live requests, not a fixed status', async () => {

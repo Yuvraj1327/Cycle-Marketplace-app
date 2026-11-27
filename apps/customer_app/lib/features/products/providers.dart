@@ -14,6 +14,19 @@ final rootCategoriesProvider = FutureProvider<List<Category>>(
 final featuredProductsProvider = FutureProvider<List<ProductSummary>>(
   (ref) => ref.read(catalogRepositoryProvider).featured(limit: 10),
 );
+
+/// Cycles for the home "Trending Cycles" row: the backend's own relevance order (featured first, then newest).
+final trendingCyclesProvider = FutureProvider<List<ProductSummary>>(
+  (ref) async =>
+      (await ref
+              .read(catalogRepositoryProvider)
+              .products(
+                const ProductQuery(productType: 'new_cycle'),
+                1,
+                limit: 10,
+              ))
+          .items,
+);
 final latestProductsProvider = FutureProvider<List<ProductSummary>>(
   (ref) async =>
       (await ref

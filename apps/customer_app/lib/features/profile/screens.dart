@@ -149,7 +149,7 @@ class ProfileScreen extends ConsumerWidget {
             padding: EdgeInsets.all(24),
             child: Center(
               child: Text(
-                'Cycle Marketplace',
+                'My Cycle Clinic',
                 style: TextStyle(color: context.palette.muted, fontSize: 12),
               ),
             ),

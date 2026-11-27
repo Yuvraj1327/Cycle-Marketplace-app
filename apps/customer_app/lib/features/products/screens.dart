@@ -11,6 +11,7 @@ import '../../core/utils/format.dart';
 import '../../core/widgets/cards.dart';
 import '../../core/widgets/common.dart';
 import '../cart/providers.dart';
+import '../categories/category_art.dart';
 import '../wishlist/providers.dart';
 import 'models.dart';
 import 'providers.dart';
@@ -183,7 +184,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
               data: (list) => list.isEmpty
                   ? const SizedBox.shrink()
                   : SizedBox(
-                      height: 52,
+                      height: 134,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(
@@ -191,24 +192,19 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                           vertical: 8,
                         ),
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: const Text('All'),
-                              selected: _query.categoryId == widget.categoryId,
-                              onSelected: (_) =>
-                                  _apply(_copy(categoryId: widget.categoryId)),
-                            ),
+                          _SubCategoryTile(
+                            label: 'All',
+                            selected: _query.categoryId == widget.categoryId,
+                            onTap: () =>
+                                _apply(_copy(categoryId: widget.categoryId)),
                           ),
                           for (final c in list)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                label: Text(c.name),
-                                selected: _query.categoryId == c.id,
-                                onSelected: (_) =>
-                                    _apply(_copy(categoryId: c.id)),
-                              ),
+                            _SubCategoryTile(
+                              label: c.name,
+                              imageUrl: c.imageUrl,
+                              asset: partImageAsset(c.name),
+                              selected: _query.categoryId == c.id,
+                              onTap: () => _apply(_copy(categoryId: c.id)),
                             ),
                         ],
                       ),
@@ -907,6 +903,81 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// A sub-category in the strip above the results: photo on a mint tile with the name below. "All" has no photo.
+class _SubCategoryTile extends StatelessWidget {
+  const _SubCategoryTile({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.imageUrl,
+    this.asset,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final String? imageUrl, asset;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final Widget art = imageUrl != null
+        ? AppNetworkImage(imageUrl, radius: 0, icon: Icons.settings_outlined)
+        : asset != null
+        ? Image.asset(asset!, fit: BoxFit.cover, excludeFromSemantics: true)
+        : Icon(
+            label == 'All' ? Icons.grid_view_rounded : Icons.settings_outlined,
+            color: p.primary,
+            size: 30,
+          );
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: SizedBox(
+          width: 80,
+          child: Column(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: 80,
+                height: 80,
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: dark
+                      ? p.primary.withValues(alpha: .18)
+                      : const Color(0xFFE4F5EE),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: selected ? p.primary : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                child: art,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.15,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? p.primary : p.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

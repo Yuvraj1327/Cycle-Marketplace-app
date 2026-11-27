@@ -149,6 +149,10 @@ class AuthController extends Notifier<AuthState> {
   /// so a Google account of the wrong role is signed straight back out with a message. Cancelling throws [AuthCancelled].
   Future<void> signInWithGoogle() async {
     final google = await ref.read(authServiceProvider).signInWithGoogle();
+    if (google.redirecting) {
+      // web: the page is off to Google and comes back signed in
+      return;
+    }
     if (!state.isSignedIn) await _load();
     await _inFlight; // the auth-state listener may already be loading the profile: wait for it
     final me = state.me;

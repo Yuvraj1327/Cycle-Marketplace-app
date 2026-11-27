@@ -1,6 +1,6 @@
-# Cycle Marketplace — Customer App (Flutter, Step 7)
+# My Cycle Clinic — Customer App (Flutter, Step 7)
 
-Material 3 customer app for the Cycle Marketplace. Identity is **Supabase Auth**; every business action goes through the **FastAPI** backend with
+Material 3 customer app for My Cycle Clinic. Identity is **Supabase Auth**; every business action goes through the **FastAPI** backend with
 `Authorization: Bearer <Supabase access token>`. The app never holds a Supabase service-role key or any payment secret.
 
 ## Run

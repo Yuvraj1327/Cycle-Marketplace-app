@@ -117,7 +117,7 @@ export function DashboardPage() {
       </div>
 
       <div className="dash-banner">
-        <img src={bannerImage} width={2172} height={724} alt="Cycle Marketplace: buy cycles, get parts and book repair services. Marketplace, service booking, pickup and drop-off." />
+        <img src={bannerImage} width={2172} height={724} alt="My Cycle Clinic: buy cycles, get parts and book repair services. Marketplace, service booking, pickup and drop-off." />
       </div>
 
       {summary.loading && !d && <PageLoading label="Loading dashboard…" />}

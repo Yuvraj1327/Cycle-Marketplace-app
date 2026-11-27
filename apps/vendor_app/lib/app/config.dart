@@ -79,11 +79,14 @@ class AppConfig {
     'GOOGLE_ANDROID_CLIENT_ID',
   );
 
-  /// Native Google sign-in is offered on Android and iOS only.
+  /// Google sign-in is offered on Android and iOS (native account chooser) and on the web (Supabase's browser redirect).
   static bool get googleSignInSupported =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// The web has no native chooser: Supabase sends the browser to Google and back, so no client ID is needed in the app.
+  static bool get googleUsesBrowserFlow => kIsWeb;
 
   /// What this platform needs before Google sign-in can work: the web client ID everywhere, plus the iOS client ID on iOS.
   static bool get googleConfigured =>

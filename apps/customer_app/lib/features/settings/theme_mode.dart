@@ -16,12 +16,12 @@ class SharedPrefsThemeModeStore implements ThemeModeStore {
   static Future<SharedPrefsThemeModeStore> create() async =>
       SharedPrefsThemeModeStore(await SharedPreferences.getInstance());
 
-  /// Anything missing or unrecognised means "follow the system".
+  /// Light is the default: a missing or unrecognised value means light. Dark and "System default" are kept only when the user chose them.
   @override
   ThemeMode load() => switch (_prefs.getString(key)) {
-    'light' => ThemeMode.light,
     'dark' => ThemeMode.dark,
-    _ => ThemeMode.system,
+    'system' => ThemeMode.system,
+    _ => ThemeMode.light,
   };
 
   @override
@@ -30,7 +30,7 @@ class SharedPrefsThemeModeStore implements ThemeModeStore {
 
 /// Not persisted: the default when nothing is wired (tests); `main()` always overrides it.
 class MemoryThemeModeStore implements ThemeModeStore {
-  MemoryThemeModeStore([this._mode = ThemeMode.system]);
+  MemoryThemeModeStore([this._mode = ThemeMode.light]);
   ThemeMode _mode;
   @override
   ThemeMode load() => _mode;

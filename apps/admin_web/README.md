@@ -1,4 +1,4 @@
-# Cycle Marketplace — Admin Web (React + TypeScript + Vite, Steps 9–10)
+# My Cycle Clinic — Admin Web (React + TypeScript + Vite, Steps 9–10)
 
 Administrator console. Identity is **Supabase Auth**; every business action goes through **FastAPI** with `Authorization: Bearer <access token>`.
 Whether someone is an administrator is decided by the backend (`GET /auth/me` → `role = admin`, `status = active`) on every start-up and by every

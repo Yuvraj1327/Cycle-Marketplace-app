@@ -1,4 +1,4 @@
-# Cycle Marketplace
+# My Cycle Clinic
 
 A multi-vendor marketplace connecting customers with bicycle shops, used-cycle sellers, spare-parts sellers and cycle servicing providers (including doorstep pickup/drop-off).
 

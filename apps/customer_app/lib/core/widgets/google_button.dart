@@ -25,7 +25,7 @@ class GoogleSignInButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: busy ? null : onPressed,
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size.fromHeight(54),
           backgroundColor: dark ? const Color(0xFF131314) : Colors.white,
           foregroundColor: dark
               ? const Color(0xFFE3E3E3)
@@ -37,7 +37,7 @@ class GoogleSignInButton extends StatelessWidget {
             color: dark ? const Color(0xFF8E918F) : const Color(0xFF747775),
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),

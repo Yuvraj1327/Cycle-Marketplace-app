@@ -12,6 +12,7 @@ import 'core/push/firebase_push_service.dart';
 import 'core/push/push_controller.dart';
 import 'core/push/push_service.dart';
 import 'features/authentication/screens.dart';
+import 'features/onboarding/onboarding_store.dart';
 import 'features/settings/avatar.dart';
 import 'features/settings/theme_mode.dart';
 
@@ -38,10 +39,12 @@ Future<void> main() async {
   final PushService push =
       await FirebasePushService.create() ?? const NoopPushService();
   final themeStore = await SharedPrefsThemeModeStore.create();
+  final onboardingStore = await SharedPrefsOnboardingStore.create();
   runApp(
     ProviderScope(
       overrides: [
         themeModeStoreProvider.overrideWithValue(themeStore),
+        onboardingStoreProvider.overrideWithValue(onboardingStore),
         avatarStorageProvider.overrideWithValue(SupabaseAvatarStorage()),
         authServiceProvider.overrideWithValue(SupabaseAuthService()),
         imageStorageProvider.overrideWithValue(SupabaseImageStorage()),

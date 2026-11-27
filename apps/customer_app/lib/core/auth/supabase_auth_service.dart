@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../../app/config.dart';
 import 'auth_service.dart';
 import 'google_credential.dart';
 
@@ -116,6 +117,7 @@ class SupabaseAuthService implements AuthService {
 
   @override
   Future<GoogleSignInResult> signInWithGoogle() async {
+    if (AppConfig.googleUsesBrowserFlow) return _googleViaBrowser();
     final credential = await _google
         .authenticate(); // AuthCancelled / AuthFailure propagate as-is
     try {
@@ -133,6 +135,23 @@ class SupabaseAuthService implements AuthService {
       );
     }
     return GoogleSignInResult(displayName: credential.displayName);
+  }
+
+  /// Web: Supabase redirects the browser to Google and back to this origin with a session, which the auth-state listener then picks up.
+  Future<GoogleSignInResult> _googleViaBrowser() async {
+    try {
+      await _client.auth.signInWithOAuth(
+        sb.OAuthProvider.google,
+        redirectTo: '${Uri.base.origin}/',
+      );
+    } on sb.AuthException catch (e) {
+      throw AuthFailure(_googleFriendly(e));
+    } catch (_) {
+      throw AuthFailure(
+        'Could not reach the server. Check your connection and try again.',
+      );
+    }
+    return const GoogleSignInResult(redirecting: true);
   }
 
   static String _googleFriendly(sb.AuthException e) {

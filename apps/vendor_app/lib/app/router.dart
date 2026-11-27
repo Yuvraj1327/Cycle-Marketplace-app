@@ -9,6 +9,8 @@ import '../features/dashboard/screens.dart';
 import '../features/earnings/screens.dart';
 import '../features/earnings/transactions_screen.dart';
 import '../features/notifications/screens.dart';
+import '../features/onboarding/onboarding_screen.dart';
+import '../features/onboarding/onboarding_store.dart';
 import '../features/orders/screens.dart';
 import '../features/pickup_dropoff/screens.dart';
 import '../features/products/screens.dart';
@@ -24,24 +26,27 @@ final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 class _AuthRefresh extends ChangeNotifier {
   _AuthRefresh(Ref ref) {
     ref.listen<AuthState>(authControllerProvider, (_, _) => notifyListeners());
+    ref.listen<bool>(onboardingCompletedProvider, (_, _) => notifyListeners());
   }
 }
 
 const _publicPaths = {'/login', '/register', '/forgot-password'};
 
 /// The single place that decides which screens a vendor may see:
+///   signed out, first run -> the /welcome intro first (shown once per device), then as below
 ///   signed out            -> login / register / forgot password only
 ///   no business yet       -> /onboarding only
 ///   pending/suspended     -> /status only
 ///   rejected              -> /status and /business/edit (to correct details)
 ///   approved              -> the whole business app
 /// The BACKEND enforces the same rules on every API call; this only avoids showing screens that could not work.
-String? redirectFor(AuthState auth, String loc) {
+String? redirectFor(AuthState auth, String loc, {bool onboardingDone = true}) {
   switch (auth.status) {
     case AuthStatus.unknown:
     case AuthStatus.error:
       return loc == '/splash' ? null : '/splash';
     case AuthStatus.signedOut:
+      if (!onboardingDone) return loc == '/welcome' ? null : '/welcome';
       return _publicPaths.contains(loc) ? null : '/login';
     case AuthStatus.signedIn:
       switch (auth.stage) {
@@ -82,10 +87,17 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootKey,
     initialLocation: '/splash',
     refreshListenable: refresh,
-    redirect: (context, state) =>
-        redirectFor(ref.read(authControllerProvider), state.matchedLocation),
+    redirect: (context, state) => redirectFor(
+      ref.read(authControllerProvider),
+      state.matchedLocation,
+      onboardingDone: ref.read(onboardingCompletedProvider),
+    ),
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(
+        path: '/welcome',
+        builder: (_, _) => const VendorOnboardingScreen(),
+      ),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(

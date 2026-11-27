@@ -28,7 +28,7 @@ def parse_origins(value: object) -> list[str]:
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "Cycle Marketplace API"
+    app_name: str = "My Cycle Clinic API"
     app_env: str = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
