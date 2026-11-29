@@ -30,17 +30,29 @@ String stageLabel(String s) => switch (s) {
 class BookingCard extends StatelessWidget {
   const BookingCard(this.b, {super.key});
   final VendorBooking b;
+
+  Widget _line(BuildContext context, IconData icon, Widget child) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      children: [
+        Icon(icon, size: 17, color: context.palette.muted),
+        const SizedBox(width: 8),
+        Expanded(child: child),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Card(
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
       side: BorderSide(
         color: b.isNew ? AppColors.warning : context.palette.line,
         width: b.isNew ? 1.5 : 1,
       ),
     ),
     child: InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
       onTap: () => context.push('/bookings/${b.id}'),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -51,45 +63,68 @@ class BookingCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    b.serviceName,
-                    style: Theme.of(context).textTheme.titleSmall,
+                    b.number,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 StatusChip(b.status, label: bookingStatusLabel(b.status)),
               ],
             ),
-            Text(
-              '${b.number} · ${b.customer?.name ?? 'Customer'}',
-              style: TextStyle(color: context.palette.muted, fontSize: 12),
+            _line(
+              context,
+              Icons.person_outline,
+              Text(
+                b.customer?.name ?? 'Customer',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
             ),
-            const SizedBox(height: 6),
-            Text(b.issue, maxLines: 2, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(
-                  Icons.event_outlined,
-                  size: 16,
-                  color: context.palette.muted,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    b.confirmed.isSet
-                        ? 'Confirmed ${whenText(b.confirmed)}'
-                        : 'Preferred ${whenText(b.preferred)}',
-                    style: const TextStyle(fontSize: 13),
+            _line(
+              context,
+              Icons.build_outlined,
+              Text(
+                b.serviceName,
+                style: TextStyle(color: context.palette.muted),
+              ),
+            ),
+            _line(
+              context,
+              Icons.event_outlined,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      b.confirmed.isSet
+                          ? 'Confirmed ${whenText(b.confirmed)}'
+                          : 'Preferred ${whenText(b.preferred)}',
+                      style: const TextStyle(fontSize: 13),
+                    ),
                   ),
-                ),
-                Text(
-                  money(b.currentPrice),
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ],
+                  Text(
+                    money(b.currentPrice),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: context.palette.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
+            if (b.issue.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  b.issue,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: context.palette.muted, fontSize: 13),
+                ),
+              ),
             if (b.needsPickup)
               Padding(
-                padding: EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.only(top: 8),
                 child: Row(
                   children: [
                     Icon(
@@ -97,7 +132,7 @@ class BookingCard extends StatelessWidget {
                       size: 16,
                       color: context.palette.primary,
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
                       'Doorstep pickup & drop-off',
                       style: TextStyle(
@@ -110,7 +145,7 @@ class BookingCard extends StatelessWidget {
               ),
             if (b.isNew)
               const Padding(
-                padding: EdgeInsets.only(top: 6),
+                padding: EdgeInsets.only(top: 8),
                 child: Text(
                   'Waiting for your response',
                   style: TextStyle(

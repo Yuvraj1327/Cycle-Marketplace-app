@@ -16,7 +16,7 @@ void showSnack(BuildContext context, String message, {bool error = false}) {
       content: Text(message, style: const TextStyle(color: Colors.white)),
       backgroundColor: error
           ? AppColors.danger
-          : (dark ? const Color(0xFF2A3A4C) : AppColors.ink),
+          : (dark ? const Color(0xFF22332A) : AppColors.ink),
     ),
   );
 }

@@ -3,16 +3,17 @@ import 'package:flutter/material.dart';
 /// One design system for the whole app: colours, type, shape and component themes are defined here and nowhere else.
 class AppColors {
   const AppColors._();
-  static const primary = Color(0xFF0F4C81); // business blue (vendor identity)
+  static const primary = Color(0xFF0B7A45); // brand green (vendor identity)
   static const accent = Color(
     0xFFF08A24,
   ); // saffron/orange for price + calls to attention
-  static const background = Color(0xFFF4F7FA);
+  static const background = Color(0xFFF4F9F6);
+  static const tint = Color(0xFFE3F5EA); // soft green wash for highlight cards
   static const surface = Colors.white;
-  static const ink = Color(0xFF132033);
-  static const muted = Color(0xFF5B6B7F);
-  static const line = Color(0xFFE1E7EE);
-  static const success = Color(0xFF1F8A4C);
+  static const ink = Color(0xFF10231A);
+  static const muted = Color(0xFF5A6E63);
+  static const line = Color(0xFFDFEAE3);
+  static const success = Color(0xFF22A05A);
   static const warning = Color(0xFFB7791F);
   static const danger = Color(0xFFC0392B);
   static const info = Color(0xFF2563A8);
@@ -46,14 +47,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
     primary: AppColors.primary,
   );
   static const dark = AppPalette(
-    background: Color(0xFF0D141C),
-    surface: Color(0xFF16212D),
-    ink: Color(0xFFE6ECF2),
-    muted: Color(0xFF9AA9BA),
-    line: Color(0xFF2A3846),
+    background: Color(0xFF0D1511),
+    surface: Color(0xFF16211B),
+    ink: Color(0xFFE4EEE8),
+    muted: Color(0xFF9BAAA1),
+    line: Color(0xFF2A3830),
     primary: Color(
-      0xFF3B82C4,
-    ), // lighter blue: readable as text/icons on dark surfaces and still carries white labels
+      0xFF2FAE6B,
+    ), // lighter green: readable as text/icons on dark surfaces and still carries white labels
   );
 
   @override
@@ -137,13 +138,38 @@ ThemeData _buildTheme(AppPalette p, Brightness brightness) {
     appBarTheme: AppBarTheme(
       backgroundColor: p.surface,
       foregroundColor: p.ink,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 1,
       centerTitle: false,
+      titleTextStyle: text.titleLarge?.copyWith(
+        fontSize: 21,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -.2,
+        color: p.ink,
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: p.primary,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: p.primary,
+      unselectedLabelColor: p.muted,
+      indicatorColor: p.primary,
+      dividerColor: p.line,
+      labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+      unselectedLabelStyle: const TextStyle(
+        fontWeight: FontWeight.w500,
+        fontSize: 15,
+      ),
     ),
     cardTheme: CardThemeData(
       color: p.surface,
-      elevation: 0,
+      elevation: brightness == Brightness.dark ? 0 : 2,
+      shadowColor: p.primary.withValues(alpha: .14),
+      surfaceTintColor: Colors.transparent,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
@@ -193,7 +219,19 @@ ThemeData _buildTheme(AppPalette p, Brightness brightness) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: p.surface,
       indicatorColor: p.primary.withValues(alpha: .14),
-      labelTextStyle: WidgetStatePropertyAll(text.labelMedium),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => text.labelMedium?.copyWith(
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w800
+              : FontWeight.w500,
+          color: states.contains(WidgetState.selected) ? p.primary : p.muted,
+        ),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected) ? p.primary : p.muted,
+        ),
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

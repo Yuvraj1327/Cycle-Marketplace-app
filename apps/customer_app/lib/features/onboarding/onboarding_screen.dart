@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,10 +9,14 @@ import 'onboarding_store.dart';
 class _OnboardingPageData {
   const _OnboardingPageData({
     required this.image,
+    required this.tag,
+    required this.icon,
     required this.title,
     required this.description,
   });
   final String image;
+  final String tag;
+  final IconData icon;
   final String title;
   final String description;
 }
@@ -21,28 +24,39 @@ class _OnboardingPageData {
 const _pages = <_OnboardingPageData>[
   _OnboardingPageData(
     image: 'assets/images/onboarding/onboarding_1_find_your_cycle.jpg',
+    tag: 'New & pre-owned',
+    icon: Icons.pedal_bike_rounded,
     title: 'Find Your Perfect Cycle',
     description: 'Discover new and pre-owned bicycles for every ride.',
   ),
   _OnboardingPageData(
     image: 'assets/images/onboarding/onboarding_2_spare_parts.jpg',
+    tag: 'Parts & accessories',
+    icon: Icons.settings_suggest_rounded,
     title: 'Everything Your Cycle Needs',
     description:
         'Shop quality spare parts, accessories and cycling essentials in one place.',
   ),
   _OnboardingPageData(
     image: 'assets/images/onboarding/onboarding_3_expert_servicing.jpg',
+    tag: 'Expert servicing',
+    icon: Icons.build_circle_rounded,
     title: 'Expert Cycle Servicing',
     description:
         'Book professional repairs and maintenance to keep your cycle in perfect condition.',
   ),
   _OnboardingPageData(
     image: 'assets/images/onboarding/onboarding_4_doorstep_service.jpg',
+    tag: 'Doorstep service',
+    icon: Icons.local_shipping_rounded,
     title: 'Service at Your Doorstep',
     description:
         'Schedule convenient cycle pickup and delivery without leaving your home.',
   ),
 ];
+
+/// How far the white sheet overlaps the bottom of the artwork.
+const _sheetOverlap = 32.0;
 
 /// Four-page first-launch introduction. Finishing or skipping it is remembered, so it is only ever shown once.
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -88,6 +102,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
+    final p = context.palette;
     return PopScope(
       canPop: _index == 0, // Android back steps to the previous page first
       onPopInvokedWithResult: (didPop, _) {
@@ -97,21 +112,37 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // Keeps the fixed bottom controls from overflowing at extreme accessibility font sizes.
         data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
         child: Scaffold(
-          backgroundColor: context.palette.surface,
+          backgroundColor: p.surface,
           body: Column(
             children: [
+              // Artwork: fills whatever the sheet below leaves, and runs _sheetOverlap underneath it.
               Expanded(
                 child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    PageView.builder(
-                      controller: _controller,
-                      itemCount: _pages.length,
-                      onPageChanged: (i) => setState(() => _index = i),
-                      itemBuilder: (_, i) => _OnboardingPage(
-                        data: _pages[i],
-                        index: i,
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: -_sheetOverlap,
+                      child: PageView.builder(
                         controller: _controller,
+                        itemCount: _pages.length,
+                        onPageChanged: (i) {
+                          HapticFeedback.selectionClick();
+                          setState(() => _index = i);
+                        },
+                        itemBuilder: (_, i) => _OnboardingArtwork(
+                          data: _pages[i],
+                          index: i,
+                          controller: _controller,
+                        ),
                       ),
+                    ),
+                    Positioned(
+                      top: mq.padding.top + 12,
+                      left: 16,
+                      child: _StepCounter(index: _index, count: _pages.length),
                     ),
                     Positioned(
                       top: mq.padding.top + 12,
@@ -128,53 +159,51 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ],
                 ),
               ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  4,
-                  24,
-                  mq.padding.bottom > 0 ? mq.padding.bottom : 20,
+              // Sheet: copy, progress and the call to action all live together so there is no dead space between them.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(_sheetOverlap),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: .12),
+                      blurRadius: 24,
+                      offset: const Offset(0, -6),
+                    ),
+                  ],
                 ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _PageIndicator(
-                          count: _pages.length,
-                          index: _index,
-                          onSelected: _goTo,
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          key: const Key('onboarding-primary'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(54),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    28,
+                    24,
+                    mq.padding.bottom > 0 ? mq.padding.bottom : 20,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _CopyBlock(index: _index),
+                          const SizedBox(height: 20),
+                          _PageIndicator(
+                            count: _pages.length,
+                            index: _index,
+                            onSelected: _goTo,
                           ),
-                          onPressed: _isLast
-                              ? _finish
-                              : () => _goTo(_index + 1),
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
-                            child: Row(
-                              key: ValueKey(_isLast),
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(_isLast ? 'Get Started' : 'Next'),
-                                const SizedBox(width: 8),
-                                const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 20,
-                                ),
-                              ],
-                            ),
+                          const SizedBox(height: 12),
+                          _PrimaryButton(
+                            isLast: _isLast,
+                            onPressed: _isLast
+                                ? _finish
+                                : () => _goTo(_index + 1),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -187,14 +216,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// Width / height of the supplied artwork (1086 x 1448).
-const _artworkAspect = 1086 / 1448;
-
-/// Room the title + description always get; the artwork takes whatever is left (up to its own height).
-const _textMinHeight = 190.0;
-
-class _OnboardingPage extends StatelessWidget {
-  const _OnboardingPage({
+/// Full-bleed artwork with a gentle parallax: the picture drifts slower than the page, so swiping feels layered.
+class _OnboardingArtwork extends StatelessWidget {
+  const _OnboardingArtwork({
     required this.data,
     required this.index,
     required this.controller,
@@ -203,116 +227,221 @@ class _OnboardingPage extends StatelessWidget {
   final int index;
   final PageController controller;
 
-  /// How far this page is from being the current one: 0 when centred, +-1 when a full page away.
-  double get _delta {
-    if (!controller.hasClients || !controller.position.haveDimensions) {
-      return 0;
-    }
-    return (controller.page ?? index.toDouble()) - index;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return ColoredBox(
+      color: p.primary.withValues(alpha: .08),
+      child: ClipRect(
+        child: LayoutBuilder(
+          builder: (context, box) => AnimatedBuilder(
+            animation: controller,
+            builder: (context, child) {
+              var d = 0.0;
+              if (controller.hasClients && controller.position.haveDimensions) {
+                d = (controller.page ?? index.toDouble()) - index;
+              }
+              return Transform.translate(
+                offset: Offset(-d * box.maxWidth * .12, 0),
+                child: Transform.scale(scale: 1.2, child: child),
+              );
+            },
+            child: Image.asset(
+              data.image,
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+              frameBuilder: (_, child, frame, sync) => sync
+                  ? child
+                  : AnimatedOpacity(
+                      opacity: frame == null ? 0 : 1,
+                      duration: const Duration(milliseconds: 300),
+                      child: child,
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
+}
+
+/// Tag chip, title and description for the current page. Every page is laid out in a stack so the tallest one sets the
+/// sheet height; the sheet therefore never jumps while the copy cross-fades.
+class _CopyBlock extends StatelessWidget {
+  const _CopyBlock({required this.index});
+  final int index;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final text = Theme.of(context).textTheme;
-    return LayoutBuilder(
-      builder: (context, box) {
-        // Show the artwork at its own ratio so the bike is never cropped; on short screens it shrinks to leave room for text.
-        final ideal = box.maxWidth / _artworkAspect;
-        final imageHeight = math.min(
-          ideal,
-          math.max(box.maxHeight - _textMinHeight, box.maxHeight * .5),
-        );
-        return Column(
-          children: [
-            SizedBox(
-              height: imageHeight,
-              width: double.infinity,
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(32),
-                ),
-                child: ColoredBox(
-                  color: p.primary.withValues(alpha: .08),
-                  child: Image.asset(
-                    data.image,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.bottomCenter,
-                    filterQuality: FilterQuality.high,
-                    gaplessPlayback: true,
-                    excludeFromSemantics: true,
-                    frameBuilder: (_, child, frame, sync) => sync
-                        ? child
-                        : AnimatedOpacity(
-                            opacity: frame == null ? 0 : 1,
-                            duration: const Duration(milliseconds: 300),
-                            child: child,
+    return Stack(
+      children: [
+        for (var i = 0; i < _pages.length; i++)
+          ExcludeSemantics(
+            excluding: i != index,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: i == index ? 1 : 0,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                child: AnimatedSlide(
+                  offset: i == index
+                      ? Offset.zero
+                      : Offset(i < index ? -.06 : .06, 0),
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
+                          decoration: BoxDecoration(
+                            color: p.primary.withValues(alpha: .1),
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, area) => SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 8),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: area.maxHeight - 24),
-                    // The copy fades and drifts as the page is dragged, so it reads as a calm hand-over.
-                    child: AnimatedBuilder(
-                      animation: controller,
-                      builder: (context, child) {
-                        final d = _delta;
-                        return Opacity(
-                          opacity: (1 - d.abs() * 1.6).clamp(0.0, 1.0),
-                          child: Transform.translate(
-                            offset: Offset(d * 48, 0),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 480),
-                          child: Column(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  data.title,
-                                  textAlign: TextAlign.center,
-                                  style: text.headlineSmall?.copyWith(
-                                    fontSize: 27,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -.3,
-                                    color: p.primary,
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
+                              Icon(_pages[i].icon, size: 16, color: p.primary),
+                              const SizedBox(width: 6),
                               Text(
-                                data.description,
-                                textAlign: TextAlign.center,
-                                style: text.bodyLarge?.copyWith(
-                                  color: p.muted,
-                                  height: 1.5,
+                                _pages[i].tag.toUpperCase(),
+                                style: text.labelSmall?.copyWith(
+                                  color: p.primary,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: .8,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 14),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            _pages[i].title,
+                            style: text.headlineSmall?.copyWith(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.4,
+                              color: p.ink,
+                              height: 1.15,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _pages[i].description,
+                          style: text.bodyLarge?.copyWith(
+                            color: p.muted,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-          ],
-        );
-      },
+          ),
+      ],
+    );
+  }
+}
+
+class _PrimaryButton extends StatelessWidget {
+  const _PrimaryButton({required this.isLast, required this.onPressed});
+  final bool isLast;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: p.primary.withValues(alpha: .35),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: FilledButton(
+        key: const Key('onboarding-primary'),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(56),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .2,
+          ),
+        ),
+        onPressed: onPressed,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: Row(
+            key: ValueKey(isLast),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(isLast ? 'Get Started' : 'Next'),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_rounded, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "1 / 4" glass pill, top-left, mirroring the Skip pill on the right.
+class _StepCounter extends StatelessWidget {
+  const _StepCounter({required this.index, required this.count});
+  final int index;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: .28),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: '${index + 1}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              TextSpan(
+                text: ' / $count',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: .7),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          style: const TextStyle(fontSize: 13, letterSpacing: .3),
+        ),
+      ),
     );
   }
 }
@@ -333,14 +462,25 @@ class _SkipButton extends StatelessWidget {
         key: const Key('onboarding-skip'),
         onTap: onPressed,
         child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          child: Text(
-            'Skip',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
-            ),
+          padding: EdgeInsets.fromLTRB(18, 9, 12, 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Skip',
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
+              SizedBox(width: 2),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+            ],
           ),
         ),
       ),

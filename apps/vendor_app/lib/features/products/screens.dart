@@ -31,8 +31,12 @@ class ProductListCard extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Card(
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: BorderSide(color: context.palette.line),
+    ),
     child: InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
       onTap: onTap ?? () => context.push('/products/${p.id}'),
       child: Padding(
         padding: const EdgeInsets.all(10),
@@ -40,9 +44,9 @@ class ProductListCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 78,
-              height: 78,
-              child: AppNetworkImage(p.imageUrl, radius: 10),
+              width: 86,
+              height: 86,
+              child: AppNetworkImage(p.imageUrl, radius: 14),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -73,7 +77,11 @@ class ProductListCard extends StatelessWidget {
                     children: [
                       Text(
                         money(p.price),
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: context.palette.primary,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -218,7 +226,21 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     };
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Products'),
+        toolbarHeight: 68,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Products'),
+            Text(
+              'Manage your product listings',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: context.palette.muted,
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Inventory',

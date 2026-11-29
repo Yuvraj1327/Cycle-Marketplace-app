@@ -10,8 +10,10 @@ import '../../core/auth/auth_service.dart';
 import '../../core/providers.dart';
 import '../../core/utils/images.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/step_progress.dart';
 import '../../core/widgets/vendor_widgets.dart';
 import 'models.dart';
+import 'verification_widgets.dart';
 
 String hhmm(TimeOfDay t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
@@ -48,6 +50,11 @@ class HoursEditor extends StatelessWidget {
     });
   }
 
+  static final compact = TextButton.styleFrom(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    minimumSize: const Size(0, 40),
+  );
+
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -59,7 +66,7 @@ class HoursEditor extends StatelessWidget {
             return Row(
               children: [
                 SizedBox(
-                  width: 92,
+                  width: 84,
                   child: Text(
                     weekdayLabels[d]!,
                     style: const TextStyle(fontWeight: FontWeight.w600),
@@ -78,11 +85,13 @@ class HoursEditor extends StatelessWidget {
                   Text('Closed', style: TextStyle(color: context.palette.muted))
                 else ...[
                   TextButton(
+                    style: compact,
                     onPressed: () => _pick(context, d, true),
                     child: Text(h.open ?? '--:--'),
                   ),
                   const Text('to'),
                   TextButton(
+                    style: compact,
                     onPressed: () => _pick(context, d, false),
                     child: Text(h.close ?? '--:--'),
                   ),
@@ -310,267 +319,413 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
           children: [
-            if (!widget.editing)
-              const StatusBanner(
-                'Step 2 of 2 — tell us about your business. An administrator verifies it before you can list products or services.',
-                icon: Icons.verified_outlined,
-              ),
-            if (_error != null)
-              StatusBanner(
-                _error!,
-                color: AppColors.danger,
-                icon: Icons.error_outline,
-              ),
-            Text(
-              'Business type',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final t in BusinessType.values)
-                  FilterChip(
-                    label: Text(t.label),
-                    selected: _types.contains(t),
-                    onSelected: (s) =>
-                        setState(() => s ? _types.add(t) : _types.remove(t)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'Business name'),
-              maxLength: 150,
-              validator: (v) =>
-                  (v ?? '').trim().length < 2 ? 'At least 2 characters' : null,
-            ),
-            TextFormField(
-              controller: _desc,
-              decoration: const InputDecoration(
-                labelText: 'About your business (optional)',
-                alignLabelWithHint: true,
-              ),
-              maxLines: 3,
-              maxLength: 2000,
-            ),
-            const SizedBox(height: 8),
-            Text('Address', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _a1,
-              decoration: const InputDecoration(labelText: 'Address line 1'),
-              validator: _required,
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _a2,
-              decoration: const InputDecoration(
-                labelText: 'Address line 2 (optional)',
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _city,
-                    decoration: const InputDecoration(labelText: 'City'),
-                    validator: _required,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextFormField(
-                    controller: _state,
-                    decoration: const InputDecoration(labelText: 'State'),
-                    validator: _required,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _pin,
-              decoration: const InputDecoration(labelText: 'Postal code'),
-              validator: (v) =>
-                  RegExp(r'^[A-Za-z0-9 \-]{3,10}$').hasMatch((v ?? '').trim())
-                  ? null
-                  : '3-10 letters/digits',
-            ),
-            const SizedBox(height: 16),
-            Text('Contact', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Business phone',
-                hintText: '+919876543210',
-                prefixIcon: Icon(Icons.phone_outlined),
-              ),
-              validator: (v) =>
-                  RegExp(r'^\+?[0-9]{7,15}$').hasMatch((v ?? '').trim())
-                  ? null
-                  : 'Enter 7-15 digits',
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Business e-mail (optional)',
-                prefixIcon: Icon(Icons.mail_outline),
-              ),
-              validator: (v) =>
-                  (v ?? '').trim().isEmpty ||
-                      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim())
-                  ? null
-                  : 'Enter a valid e-mail',
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Operating hours',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            HoursEditor(
-              hours: _hours,
-              onChanged: (h) => setState(() => _hours = h),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Service area & pickup',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Offer doorstep pickup & drop-off'),
-              subtitle: const Text(
-                'Customers can ask you to collect and return their cycle.',
-              ),
-              value: _pickup,
-              onChanged: (v) => setState(() => _pickup = v),
-            ),
-            TextFormField(
-              controller: _areas,
-              decoration: const InputDecoration(
-                labelText: 'Pickup service-area postal codes',
-                hintText: '411001, 411002',
-                helperText:
-                    'Comma separated. Leave empty to serve any address.',
-              ),
-              validator: (v) =>
-                  _codes().every(
-                    (c) => RegExp(r'^[A-Za-z0-9 \-]{3,10}$').hasMatch(c),
-                  )
-                  ? null
-                  : 'Check the postal codes',
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _radius,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Service radius in km (optional)',
-              ),
-              validator: (v) {
-                final d = double.tryParse((v ?? '').trim());
-                return (v ?? '').trim().isEmpty ||
-                        (d != null && d >= 0 && d <= 500)
-                    ? null
-                    : '0-500';
-              },
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Shop photos (${_images.length}/10)',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _busy || _images.length >= 10 ? null : _addImages,
-                  icon: const Icon(Icons.add_a_photo_outlined),
-                  label: const Text('Add'),
-                ),
-              ],
-            ),
-            if (_progress != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                    if (!widget.editing) ...[
+                      const StepProgress(
+                        step: 2,
+                        total: 2,
+                        label: 'Your business',
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Tell us about your business',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.3,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'An administrator verifies these details before you can list products or services.',
+                        style: TextStyle(
+                          color: context.palette.muted,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    if (_error != null)
+                      StatusBanner(
+                        _error!,
+                        color: AppColors.danger,
+                        icon: Icons.error_outline,
+                      ),
+                    FormSection(
+                      icon: Icons.storefront_outlined,
+                      title: 'Business type',
+                      subtitle: 'Choose everything that applies',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              for (final t in BusinessType.values)
+                                FilterChip(
+                                  label: Text(t.label),
+                                  selected: _types.contains(t),
+                                  onSelected: (s) => setState(
+                                    () => s ? _types.add(t) : _types.remove(t),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _name,
+                            decoration: const InputDecoration(
+                              labelText: 'Business name',
+                            ),
+                            maxLength: 150,
+                            validator: (v) => (v ?? '').trim().length < 2
+                                ? 'At least 2 characters'
+                                : null,
+                          ),
+                          TextFormField(
+                            controller: _desc,
+                            decoration: const InputDecoration(
+                              labelText: 'About your business (optional)',
+                              alignLabelWithHint: true,
+                            ),
+                            maxLines: 3,
+                            maxLength: 2000,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(_progress!),
+                    FormSection(
+                      icon: Icons.place_outlined,
+                      title: 'Address',
+                      child: Column(
+                        children: [
+                          TextFormField(
+                            controller: _a1,
+                            decoration: const InputDecoration(
+                              labelText: 'Address line 1',
+                            ),
+                            validator: _required,
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: _a2,
+                            decoration: const InputDecoration(
+                              labelText: 'Address line 2 (optional)',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _city,
+                                  decoration: const InputDecoration(
+                                    labelText: 'City',
+                                  ),
+                                  validator: _required,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _state,
+                                  decoration: const InputDecoration(
+                                    labelText: 'State',
+                                  ),
+                                  validator: _required,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: _pin,
+                            decoration: const InputDecoration(
+                              labelText: 'Postal code',
+                            ),
+                            validator: (v) =>
+                                RegExp(
+                                  r'^[A-Za-z0-9 \-]{3,10}$',
+                                ).hasMatch((v ?? '').trim())
+                                ? null
+                                : '3-10 letters/digits',
+                          ),
+                        ],
+                      ),
+                    ),
+                    FormSection(
+                      icon: Icons.call_outlined,
+                      title: 'Contact',
+                      child: Column(
+                        children: [
+                          TextFormField(
+                            controller: _phone,
+                            keyboardType: TextInputType.phone,
+                            decoration: const InputDecoration(
+                              labelText: 'Business phone',
+                              hintText: '+919876543210',
+                              prefixIcon: Icon(Icons.phone_outlined),
+                            ),
+                            validator: (v) =>
+                                RegExp(
+                                  r'^\+?[0-9]{7,15}$',
+                                ).hasMatch((v ?? '').trim())
+                                ? null
+                                : 'Enter 7-15 digits',
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: const InputDecoration(
+                              labelText: 'Business e-mail (optional)',
+                              prefixIcon: Icon(Icons.mail_outline),
+                            ),
+                            validator: (v) =>
+                                (v ?? '').trim().isEmpty ||
+                                    RegExp(
+                                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                                    ).hasMatch(v!.trim())
+                                ? null
+                                : 'Enter a valid e-mail',
+                          ),
+                        ],
+                      ),
+                    ),
+                    FormSection(
+                      icon: Icons.schedule_outlined,
+                      title: 'Operating hours',
+                      child: HoursEditor(
+                        hours: _hours,
+                        onChanged: (h) => setState(() => _hours = h),
+                      ),
+                    ),
+                    FormSection(
+                      icon: Icons.local_shipping_outlined,
+                      title: 'Service area & pickup',
+                      child: Column(
+                        children: [
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text(
+                              'Offer doorstep pickup & drop-off',
+                            ),
+                            subtitle: const Text(
+                              'Customers can ask you to collect and return their cycle.',
+                            ),
+                            value: _pickup,
+                            onChanged: (v) => setState(() => _pickup = v),
+                          ),
+                          const SizedBox(height: 6),
+                          TextFormField(
+                            controller: _areas,
+                            decoration: const InputDecoration(
+                              labelText: 'Pickup service-area postal codes',
+                              hintText: '411001, 411002',
+                              helperText:
+                                  'Comma separated. Leave empty to serve any address.',
+                            ),
+                            validator: (v) =>
+                                _codes().every(
+                                  (c) => RegExp(
+                                    r'^[A-Za-z0-9 \-]{3,10}$',
+                                  ).hasMatch(c),
+                                )
+                                ? null
+                                : 'Check the postal codes',
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: _radius,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: const InputDecoration(
+                              labelText: 'Service radius in km (optional)',
+                            ),
+                            validator: (v) {
+                              final d = double.tryParse((v ?? '').trim());
+                              return (v ?? '').trim().isEmpty ||
+                                      (d != null && d >= 0 && d <= 500)
+                                  ? null
+                                  : '0-500';
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    FormSection(
+                      icon: Icons.photo_library_outlined,
+                      title: 'Shop photos (${_images.length}/10)',
+                      subtitle:
+                          'Optional, but shops with photos look more trustworthy',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_progress != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Row(
+                                children: [
+                                  const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(_progress!),
+                                ],
+                              ),
+                            ),
+                          SizedBox(
+                            height: 92,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount:
+                                  _images.length +
+                                  (_images.length < 10 ? 1 : 0),
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (_, i) => i == _images.length
+                                  ? _AddPhotoTile(
+                                      onTap: _busy ? null : _addImages,
+                                    )
+                                  : Stack(
+                                      children: [
+                                        SizedBox(
+                                          width: 92,
+                                          height: 92,
+                                          child: AppNetworkImage(
+                                            storage.publicUrl(
+                                              ImageBucket.shopImages,
+                                              _images[i],
+                                            ),
+                                            radius: 12,
+                                            icon: Icons.storefront,
+                                          ),
+                                        ),
+                                        Positioned(
+                                          top: 2,
+                                          right: 2,
+                                          child: InkWell(
+                                            onTap: () => setState(
+                                              () => _images.removeAt(i),
+                                            ),
+                                            child: const CircleAvatar(
+                                              radius: 11,
+                                              backgroundColor: Colors.black54,
+                                              child: Icon(
+                                                Icons.close,
+                                                size: 14,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    AppButton(
+                      label: widget.editing
+                          ? 'Save changes'
+                          : 'Submit for verification',
+                      busy: _busy && _progress == null,
+                      onPressed: _busy ? null : _submit,
+                    ),
+                    if (!widget.editing)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.lock_outline,
+                              size: 14,
+                              color: context.palette.muted,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'You can update these details later from your account.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: context.palette.muted,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 8),
                   ],
                 ),
               ),
-            if (_images.isEmpty)
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Dashed "add a photo" tile that sits at the end of the photo strip.
+class _AddPhotoTile extends StatelessWidget {
+  const _AddPhotoTile({required this.onTap});
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      label: 'Add photos',
+      child: InkWell(
+        key: const Key('add-shop-photo'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          width: 92,
+          height: 92,
+          decoration: BoxDecoration(
+            color: p.primary.withValues(alpha: .06),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.primary.withValues(alpha: .35)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.add_a_photo_outlined, color: p.primary),
+              const SizedBox(height: 6),
               Text(
-                'No photos yet.',
-                style: TextStyle(color: context.palette.muted),
-              )
-            else
-              SizedBox(
-                height: 92,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _images.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) => Stack(
-                    children: [
-                      SizedBox(
-                        width: 92,
-                        height: 92,
-                        child: AppNetworkImage(
-                          storage.publicUrl(ImageBucket.shopImages, _images[i]),
-                          radius: 10,
-                          icon: Icons.storefront,
-                        ),
-                      ),
-                      Positioned(
-                        top: 2,
-                        right: 2,
-                        child: InkWell(
-                          onTap: () => setState(() => _images.removeAt(i)),
-                          child: const CircleAvatar(
-                            radius: 11,
-                            backgroundColor: Colors.black54,
-                            child: Icon(
-                              Icons.close,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                'Add',
+                style: TextStyle(
+                  color: p.primary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
               ),
-            const SizedBox(height: 22),
-            AppButton(
-              label: widget.editing
-                  ? 'Save changes'
-                  : 'Submit for verification',
-              busy: _busy && _progress == null,
-              onPressed: _busy ? null : _submit,
-            ),
-            const SizedBox(height: 24),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -617,6 +772,7 @@ class _VendorStatusScreenState extends ConsumerState<VendorStatusScreen> {
         'Your application was submitted and is waiting for an administrator to verify it. You will be able to list products and services once it is approved.',
       ),
     };
+    final stage = auth.stage;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Business status'),
@@ -631,91 +787,228 @@ class _VendorStatusScreenState extends ConsumerState<VendorStatusScreen> {
       body: RefreshIndicator(
         onRefresh: _check,
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          // Always scrollable so pull-to-refresh works even when the content is short.
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
-            const SizedBox(height: 24),
-            Icon(icon, size: 72, color: color),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              body,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.palette.muted),
-            ),
-            if ((v?.rejectionReason ?? '').isNotEmpty) ...[
-              const SizedBox(height: 16),
-              StatusBanner(
-                'Reason from the administrator: ${v!.rejectionReason}',
-                color: AppColors.danger,
-              ),
-            ],
-            if (v != null) ...[
-              const SizedBox(height: 20),
-              SectionCard(
-                title: v.businessName,
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    InfoRow(
-                      'Type',
-                      v.businessTypes.map((t) => t.label).join(', '),
-                    ),
-                    InfoRow('City', '${v.city}, ${v.state}'),
-                    InfoRow('Phone', v.contactPhone),
-                    InfoRow(
-                      'Status',
-                      humanizeStatus(v.verificationStatus),
-                      bold: true,
+                    StatusHero(
+                      icon: icon,
                       color: color,
+                      title: title,
+                      body: body,
                     ),
-                    if (v.reviewedAt != null)
-                      InfoRow(
-                        'Reviewed',
-                        '${v.reviewedAt!.toLocal()}'.split('.').first,
+                    if ((v?.rejectionReason ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      StatusBanner(
+                        'Reason from the administrator: ${v!.rejectionReason}',
+                        color: AppColors.danger,
+                      ),
+                    ],
+                    if (stage != VendorStage.suspended) ...[
+                      const SizedBox(height: 16),
+                      _Panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Application progress',
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 16),
+                            VerificationTimeline(
+                              accent: color,
+                              steps: [
+                                const TimelineStep(
+                                  'Account created',
+                                  'Your login is ready',
+                                  ProgressState.done,
+                                ),
+                                const TimelineStep(
+                                  'Business details sent',
+                                  'Submitted for verification',
+                                  ProgressState.done,
+                                ),
+                                TimelineStep(
+                                  'Administrator review',
+                                  stage == VendorStage.rejected
+                                      ? 'Needs changes'
+                                      : 'In progress',
+                                  stage == VendorStage.rejected
+                                      ? ProgressState.failed
+                                      : ProgressState.current,
+                                ),
+                                const TimelineStep(
+                                  'Start selling',
+                                  'List products and services',
+                                  ProgressState.todo,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (v != null) ...[
+                      const SizedBox(height: 16),
+                      _Panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: context.palette.primary.withValues(
+                                      alpha: .1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    Icons.storefront_outlined,
+                                    color: context.palette.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        v.businessName,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                      Text(
+                                        v.businessTypes
+                                            .map((t) => t.label)
+                                            .join(', '),
+                                        style: TextStyle(
+                                          color: context.palette.muted,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                StatusPill(
+                                  humanizeStatus(v.verificationStatus),
+                                  color,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Divider(color: context.palette.line, height: 1),
+                            const SizedBox(height: 8),
+                            InfoRow('City', '${v.city}, ${v.state}'),
+                            InfoRow('Phone', v.contactPhone),
+                            if (v.reviewedAt != null)
+                              InfoRow(
+                                'Reviewed',
+                                '${v.reviewedAt!.toLocal()}'.split('.').first,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    AppButton(
+                      label: 'Check status',
+                      icon: Icons.refresh,
+                      busy: _checking,
+                      onPressed: _check,
+                    ),
+                    if (stage == VendorStage.pending) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        'You can also pull down to refresh.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: context.palette.muted,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                    if (stage == VendorStage.rejected) ...[
+                      const SizedBox(height: 10),
+                      AppButton(
+                        label: 'Update business details',
+                        outlined: true,
+                        icon: Icons.edit_outlined,
+                        onPressed: () => context.push('/business/edit'),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Your changes are saved to your application. There is no automatic re-submission yet: an administrator decides whether to review it again.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: context.palette.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                    if (stage == VendorStage.suspended &&
+                        (AppConfig.supportEmail.isNotEmpty ||
+                            AppConfig.supportPhone.isNotEmpty))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: _Panel(
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.support_agent_rounded,
+                                color: context.palette.primary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Contact support: ${[AppConfig.supportEmail, AppConfig.supportPhone].where((e) => e.isNotEmpty).join(' · ')}',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                   ],
                 ),
               ),
-            ],
-            const SizedBox(height: 18),
-            AppButton(
-              label: 'Check status',
-              icon: Icons.refresh,
-              busy: _checking,
-              onPressed: _check,
             ),
-            if (auth.stage == VendorStage.rejected) ...[
-              const SizedBox(height: 10),
-              AppButton(
-                label: 'Update business details',
-                outlined: true,
-                icon: Icons.edit_outlined,
-                onPressed: () => context.push('/business/edit'),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Your changes are saved to your application. There is no automatic re-submission yet: an administrator decides whether to review it again.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: context.palette.muted, fontSize: 12),
-              ),
-            ],
-            if (auth.stage == VendorStage.suspended &&
-                (AppConfig.supportEmail.isNotEmpty ||
-                    AppConfig.supportPhone.isNotEmpty))
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Text(
-                  'Contact support: ${[AppConfig.supportEmail, AppConfig.supportPhone].where((e) => e.isNotEmpty).join(' · ')}',
-                  textAlign: TextAlign.center,
-                ),
-              ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Bordered surface used by the status screen's cards.
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.line),
+      ),
+      child: child,
     );
   }
 }

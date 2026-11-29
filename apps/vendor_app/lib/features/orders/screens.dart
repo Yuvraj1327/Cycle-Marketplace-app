@@ -20,14 +20,14 @@ class OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
       side: BorderSide(
         color: o.isNew ? AppColors.warning : context.palette.line,
         width: o.isNew ? 1.5 : 1,
       ),
     ),
     child: InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
       onTap: () => context.push('/orders/${o.id}'),
       child: Padding(
         padding: const EdgeInsets.all(14),

@@ -79,165 +79,189 @@ class AccountScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
     final v = auth.vendor;
+    final p = context.palette;
     Widget tile(
       IconData icon,
       String title,
       String route, {
       String? subtitle,
-    }) => ListTile(
-      leading: Icon(icon, color: context.palette.primary),
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
+    }) => MenuTile(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
       onTap: () => context.push(route),
     );
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Account'),
-        actions: [
-          IconButton(
-            tooltip: 'Account settings',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.push('/settings'),
-          ),
-        ],
-      ),
       body: ListView(
+        padding: EdgeInsets.zero,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            color: context.palette.surface,
-            child: Row(
-              children: [
-                UserAvatar(
-                  name: (auth.me?.fullName ?? '').isNotEmpty
-                      ? auth.me!.fullName
-                      : (v?.businessName ?? ''),
-                  path: auth.me?.avatarPath,
-                  radius: 28,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        v?.businessName ?? 'Your business',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        auth.me?.email ?? '',
-                        style: TextStyle(color: context.palette.muted),
-                      ),
-                      const SizedBox(height: 4),
-                      if (v != null)
-                        StatusChip(
-                          v.verificationStatus,
-                          label:
-                              'Verification: ${humanizeStatus(v.verificationStatus)}',
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            color: context.palette.surface,
-            child: Column(
-              children: [
-                tile(
-                  Icons.storefront_outlined,
-                  'Business profile',
-                  '/business',
-                  subtitle: 'Details, hours, photos, service area',
-                ),
-                const Divider(height: 1, indent: 56),
-                tile(Icons.inventory_2_outlined, 'Inventory', '/inventory'),
-                const Divider(height: 1, indent: 56),
-                tile(
-                  Icons.local_shipping_outlined,
-                  'Pickup & drop-off',
-                  '/pickups',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            color: context.palette.surface,
-            child: Column(
-              children: [
-                tile(
-                  Icons.account_balance_wallet_outlined,
-                  'Earnings & settlements',
-                  '/earnings',
-                ),
-                const Divider(height: 1, indent: 56),
-                tile(Icons.percent, 'Commission & deductions', '/commissions'),
-                const Divider(height: 1, indent: 56),
-                tile(
-                  Icons.receipt_long_outlined,
-                  'Transactions',
-                  '/transactions',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            color: context.palette.surface,
-            child: Column(
-              children: [
-                tile(
-                  Icons.notifications_none,
-                  'Notifications',
-                  '/notifications',
-                ),
-                const Divider(height: 1, indent: 56),
-                tile(
-                  Icons.settings_outlined,
-                  'Account settings',
-                  '/settings',
-                  subtitle: 'Profile, appearance, password',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            color: context.palette.surface,
-            child: ListTile(
-              leading: const Icon(Icons.logout, color: AppColors.danger),
-              title: const Text(
-                'Log out',
-                style: TextStyle(
-                  color: AppColors.danger,
-                  fontWeight: FontWeight.w600,
-                ),
+          BrandBanner(
+            title: 'Account',
+            subtitle: 'Cycle Vendor',
+            actions: [
+              IconButton(
+                tooltip: 'Account settings',
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => context.push('/settings'),
               ),
-              onTap: () async {
-                if (await confirmDialog(
-                  context,
-                  title: 'Log out?',
-                  message:
-                      'You will need to sign in again to manage your business.',
-                  confirmLabel: 'Log out',
-                  destructive: true,
-                )) {
-                  await ref.read(authControllerProvider.notifier).signOut();
-                }
-              },
+            ],
+            overlap: 44,
+            child: SoftCard(
+              padding: const EdgeInsets.all(16),
+              onTap: () => context.push('/settings'),
+              child: Row(
+                children: [
+                  UserAvatar(
+                    name: (auth.me?.fullName ?? '').isNotEmpty
+                        ? auth.me!.fullName
+                        : (v?.businessName ?? ''),
+                    path: auth.me?.avatarPath,
+                    radius: 30,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          v?.businessName ?? 'Your business',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          auth.me?.email ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: p.muted),
+                        ),
+                        const SizedBox(height: 6),
+                        if (v != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (v.isApproved) ...[
+                                const VerifiedBadge(size: 22),
+                                const SizedBox(width: 6),
+                              ],
+                              Flexible(
+                                child: StatusChip(
+                                  v.verificationStatus,
+                                  label:
+                                      'Verification: ${humanizeStatus(v.verificationStatus)}',
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: p.muted),
+                ],
+              ),
             ),
           ),
           Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(
-              child: Text(
-                'My Cycle Clinic · Vendor',
-                style: TextStyle(color: context.palette.muted, fontSize: 12),
-              ),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MenuGroup(
+                  children: [
+                    tile(
+                      Icons.storefront_outlined,
+                      'Business profile',
+                      '/business',
+                      subtitle: 'Details, hours, photos, service area',
+                    ),
+                    tile(
+                      Icons.inventory_2_outlined,
+                      'Inventory',
+                      '/inventory',
+                      subtitle: 'Stock and product management',
+                    ),
+                    tile(
+                      Icons.local_shipping_outlined,
+                      'Pickup & drop-off',
+                      '/pickups',
+                      subtitle: 'Manage collection and delivery',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                MenuGroup(
+                  children: [
+                    tile(
+                      Icons.account_balance_wallet_outlined,
+                      'Earnings & settlements',
+                      '/earnings',
+                      subtitle: 'Payouts and income details',
+                    ),
+                    tile(
+                      Icons.percent,
+                      'Commission & deductions',
+                      '/commissions',
+                      subtitle: 'Platform fees and charges',
+                    ),
+                    tile(
+                      Icons.receipt_long_outlined,
+                      'Transactions',
+                      '/transactions',
+                      subtitle: 'Order and payment history',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                MenuGroup(
+                  children: [
+                    tile(
+                      Icons.notifications_none,
+                      'Notifications',
+                      '/notifications',
+                      subtitle: 'Alerts and updates',
+                    ),
+                    tile(
+                      Icons.settings_outlined,
+                      'Account settings',
+                      '/settings',
+                      subtitle: 'Profile, appearance, password',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                MenuGroup(
+                  children: [
+                    MenuTile(
+                      icon: Icons.logout,
+                      title: 'Log out',
+                      color: AppColors.danger,
+                      chevron: false,
+                      onTap: () async {
+                        if (await confirmDialog(
+                          context,
+                          title: 'Log out?',
+                          message:
+                              'You will need to sign in again to manage your business.',
+                          confirmLabel: 'Log out',
+                          destructive: true,
+                        )) {
+                          await ref
+                              .read(authControllerProvider.notifier)
+                              .signOut();
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Center(
+                  child: Text(
+                    'My Cycle Clinic · Vendor',
+                    style: TextStyle(color: p.muted, fontSize: 12),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

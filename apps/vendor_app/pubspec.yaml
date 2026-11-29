@@ -71,6 +71,8 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/images/brand/vendor_logo.png
+    - assets/images/brand/verified_badge.png
     - .env
     - assets/images/onboarding/onboarding_1_grow_cycle_business.png
     - assets/images/onboarding/onboarding_2_manage_products.png

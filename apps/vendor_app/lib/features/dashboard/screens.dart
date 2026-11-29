@@ -6,6 +6,8 @@ import '../../app/theme.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/cards_export.dart';
+import '../../core/utils/format.dart';
+import '../../core/widgets/vendor_logo.dart';
 import '../earnings/models.dart';
 import '../notifications/screens.dart';
 import '../orders/models.dart';
@@ -22,6 +24,8 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
     final dash = ref.watch(dashboardProvider);
+    final name = (auth.me?.fullName ?? '').trim();
+    final first = name.isEmpty ? 'there' : name.split(RegExp(r'\s+')).first;
     void refresh() {
       ref.invalidate(dashboardProvider);
       ref.invalidate(recentOrdersProvider);
@@ -30,10 +34,37 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          auth.vendor?.businessName ?? 'Dashboard',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            const VendorLogo(size: 38),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    auth.vendor?.businessName ?? 'Dashboard',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.2,
+                    ),
+                  ),
+                  Text(
+                    'Vendor',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: context.palette.muted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         actions: const [NotificationsButton()],
       ),
@@ -46,13 +77,27 @@ class DashboardScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(AppSpacing.lg),
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
+              Text(
+                'Hello, $first 👋',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.3,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                "Here's your business overview",
+                style: TextStyle(color: context.palette.muted),
+              ),
+              const SizedBox(height: 14),
+              if (auth.vendor?.isApproved ?? false)
+                _VerifiedCard(onTap: () => context.push('/business')),
               if (d.pendingOrders + d.pendingBookings > 0)
                 StatusBanner(
                   '${d.pendingOrders} new order${d.pendingOrders == 1 ? '' : 's'} and ${d.pendingBookings} new booking${d.pendingBookings == 1 ? '' : 's'} waiting for your response.',
                   icon: Icons.notifications_active_outlined,
                 ),
-              Text('Overview', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const SectionTitle('Overview'),
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
@@ -134,11 +179,7 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ],
               const SizedBox(height: 16),
-              Text(
-                'Revenue summary',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
+              const SectionTitle('Revenue summary'),
               SectionCard(
                 title: 'From records held by the platform',
                 trailing: TextButton(
@@ -147,6 +188,8 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 child: Column(
                   children: [
+                    _NetPayableHero(amount: d.netPending),
+                    const SizedBox(height: 10),
                     AmountRow('Product sales (completed orders)', d.salesTotal),
                     AmountRow(
                       'Platform commission',
@@ -173,8 +216,7 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Activity', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const SectionTitle('Activity'),
               SectionCard(
                 title: 'Orders by status',
                 child: CountBars(
@@ -221,11 +263,7 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                'Quick actions',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
+              const SectionTitle('Quick actions'),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -264,6 +302,116 @@ class DashboardScreen extends ConsumerWidget {
               const SizedBox(height: 24),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Highlighted figure at the top of the revenue card.
+class _NetPayableHero extends StatelessWidget {
+  const _NetPayableHero({required this.amount});
+  final num amount;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: dark ? AppColors.success.withValues(alpha: .12) : AppColors.tint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.success,
+            ),
+            child: const Text(
+              '₹',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    money(amount),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Text(
+                  'Awaiting payout',
+                  style: TextStyle(
+                    color: context.palette.muted,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Business Verified" card: shown to approved vendors, opens the business profile.
+class _VerifiedCard extends StatelessWidget {
+  const _VerifiedCard({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SoftCard(
+        onTap: onTap,
+        color: dark ? context.palette.surface : AppColors.tint,
+        borderColor: AppColors.success.withValues(alpha: .25),
+        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+        child: Row(
+          children: [
+            const VerifiedBadge(size: 48),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Business Verified',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    'Your business is approved.',
+                    style: TextStyle(
+                      color: context.palette.muted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: context.palette.muted),
+          ],
         ),
       ),
     );

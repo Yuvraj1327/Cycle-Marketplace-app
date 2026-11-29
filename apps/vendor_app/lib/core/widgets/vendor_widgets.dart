@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import 'vendor_ui.dart';
 import '../utils/format.dart';
 
 /// Primary action button with built-in busy state (disabled while the request is in flight, so double-submits are impossible).
@@ -80,58 +81,50 @@ class MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = this.color ?? context.palette.primary;
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return SoftCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Icon(icon, size: 18, color: color),
-                  ),
-                  const Spacer(),
-                  if (onTap != null)
-                    Icon(
-                      Icons.chevron_right,
-                      size: 18,
-                      color: context.palette.muted,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(9),
                 ),
+                child: Icon(icon, size: 18, color: color),
               ),
-              Text(
-                label,
-                style: TextStyle(color: context.palette.muted, fontSize: 12),
-              ),
-              if (caption != null)
-                Text(
-                  caption!,
-                  style: TextStyle(color: context.palette.muted, fontSize: 11),
+              const Spacer(),
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: context.palette.muted,
                 ),
             ],
           ),
-        ),
+          const SizedBox(height: 10),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+          ),
+          Text(
+            label,
+            style: TextStyle(color: context.palette.muted, fontSize: 12),
+          ),
+          if (caption != null)
+            Text(
+              caption!,
+              style: TextStyle(color: context.palette.muted, fontSize: 11),
+            ),
+        ],
       ),
     );
   }
@@ -336,6 +329,17 @@ class FilterChips<T> extends StatelessWidget {
             child: ChoiceChip(
               label: Text(o.$2),
               selected: selected == o.$1,
+              showCheckmark: false,
+              selectedColor: context.palette.primary,
+              labelStyle: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: selected == o.$1 ? Colors.white : null,
+              ),
+              side: BorderSide(
+                color: selected == o.$1
+                    ? context.palette.primary
+                    : context.palette.line,
+              ),
               onSelected: (_) => onSelected(o.$1),
             ),
           ),
@@ -369,6 +373,14 @@ class _SearchFieldState extends State<SearchField> {
       decoration: InputDecoration(
         hintText: widget.hint,
         prefixIcon: const Icon(Icons.search),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: context.palette.line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: context.palette.line),
+        ),
         suffixIcon: IconButton(
           icon: const Icon(Icons.clear),
           onPressed: () {
