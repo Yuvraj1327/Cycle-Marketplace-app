@@ -185,44 +185,46 @@ class EmptyState extends StatelessWidget {
   final VoidCallback? onAction;
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: context.palette.primary.withValues(alpha: .08),
-              shape: BoxShape.circle,
+    child: SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: context.palette.primary.withValues(alpha: .08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 40, color: context.palette.primary),
             ),
-            child: Icon(icon, size: 40, color: context.palette.primary),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium,
-            textAlign: TextAlign.center,
-          ),
-          if (message != null) ...[
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.lg),
             Text(
-              message!,
-              style: TextStyle(color: context.palette.muted),
+              title,
+              style: Theme.of(context).textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
-          ],
-          if (onAction != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            SizedBox(
-              width: 220,
-              child: FilledButton(
-                onPressed: onAction,
-                child: Text(actionLabel ?? 'Continue'),
+            if (message != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                message!,
+                style: TextStyle(color: context.palette.muted),
+                textAlign: TextAlign.center,
               ),
-            ),
+            ],
+            if (onAction != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              SizedBox(
+                width: 220,
+                child: FilledButton(
+                  onPressed: onAction,
+                  child: Text(actionLabel ?? 'Continue'),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     ),
   );
@@ -467,32 +469,41 @@ Future<String?> askReason(
       ),
       child: Form(
         key: key,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(c).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: ctrl,
-              autofocus: true,
-              maxLines: 3,
-              maxLength: 500,
-              decoration: InputDecoration(hintText: hint),
-              validator: (v) => (v == null || v.trim().length < 3)
-                  ? 'Please enter at least 3 characters'
-                  : null,
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () => key.currentState!.validate()
-                  ? Navigator.pop(c, ctrl.text.trim())
-                  : null,
-              child: Text(action),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: ctrl,
+                autofocus: true,
+                maxLines: 3,
+                maxLength: 500,
+                decoration: InputDecoration(hintText: hint),
+                validator: (v) => (v == null || v.trim().length < 3)
+                    ? 'Please enter at least 3 characters'
+                    : null,
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => key.currentState!.validate()
+                    ? Navigator.pop(c, ctrl.text.trim())
+                    : null,
+                child: Text(action),
+              ),
+            ],
+          ),
         ),
       ),
     ),
   );
+}
+
+/// How much larger than normal the user's text is (1.0 or more). Fixed-ratio cells and fixed-height rows
+/// multiply their height by this so they look identical at normal size and simply grow with large fonts.
+double textScaleBoost(BuildContext context) {
+  final s = MediaQuery.textScalerOf(context).scale(14) / 14;
+  return s < 1 ? 1 : (s > 2 ? 2 : s);
 }

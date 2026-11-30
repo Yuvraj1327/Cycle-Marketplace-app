@@ -1,5 +1,5 @@
 name: vendor_app
-description: "My Cycle Clinic vendor app."
+description: "My Cycle Clinic Partner app."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -79,6 +79,7 @@ flutter:
     - assets/images/onboarding/onboarding_3_manage_orders.png
     - assets/images/onboarding/onboarding_4_grow_service_business.png
     - assets/images/onboarding/onboarding_5_track_performance.png
+    - assets/images/business/business_storefront.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

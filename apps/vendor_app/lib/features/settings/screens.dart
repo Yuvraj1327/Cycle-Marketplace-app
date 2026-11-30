@@ -257,7 +257,7 @@ class AccountScreen extends ConsumerWidget {
                 const SizedBox(height: 20),
                 Center(
                   child: Text(
-                    'My Cycle Clinic · Vendor',
+                    'My Cycle Clinic Partner',
                     style: TextStyle(color: p.muted, fontSize: 12),
                   ),
                 ),

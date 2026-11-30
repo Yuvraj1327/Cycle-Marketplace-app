@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import 'common.dart' show textScaleBoost;
 import 'vendor_logo.dart';
 
 /// The green "verified" seal.
@@ -117,13 +118,15 @@ class BrandBanner extends StatelessWidget {
   final Widget? child;
   final double overlap;
 
-  static const _headerHeight = 48.0;
+  static const _baseHeaderHeight = 48.0;
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    // the title block grows with the user's text size
+    final headerHeight = _baseHeaderHeight * textScaleBoost(context);
     final gradientHeight =
-        top + 12 + _headerHeight + (child == null ? 16 : 24 + overlap);
+        top + 12 + headerHeight + (child == null ? 16 : 24 + overlap);
     return Stack(
       children: [
         Positioned(
@@ -148,7 +151,7 @@ class BrandBanner extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: _headerHeight,
+                height: headerHeight,
                 child: Row(
                   children: [
                     const VendorLogo(size: 40),
@@ -175,6 +178,8 @@ class BrandBanner extends StatelessWidget {
                           if (subtitle != null)
                             Text(
                               subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: .8),
                                 fontSize: 13,

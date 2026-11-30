@@ -154,16 +154,25 @@ class _SettleRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
-        StatusChip(status, label: label),
+        Flexible(child: StatusChip(status, label: label)),
         const SizedBox(width: 8),
-        Text(
-          t == null ? 'none' : '${t!.count} order${t!.count == 1 ? '' : 's'}',
-          style: TextStyle(color: context.palette.muted, fontSize: 12),
+        Flexible(
+          child: Text(
+            t == null ? 'none' : '${t!.count} order${t!.count == 1 ? '' : 's'}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: context.palette.muted, fontSize: 12),
+          ),
         ),
-        const Spacer(),
-        Text(
-          money(t?.net ?? 0),
-          style: const TextStyle(fontWeight: FontWeight.w800),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            money(t?.net ?? 0),
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
         ),
       ],
     ),
@@ -225,23 +234,30 @@ class _SettlementsScreenState extends ConsumerState<SettlementsScreen> {
                 AppSpacing.lg,
                 0,
               ),
-              child: SectionCard(
-                title: 'Total commission on completed orders',
-                child: Column(
-                  children: [
-                    AmountRow(
-                      'Commission recorded by the platform',
-                      dash.commissionTotal,
-                      bold: true,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .4,
+                ),
+                child: SingleChildScrollView(
+                  child: SectionCard(
+                    title: 'Total commission on completed orders',
+                    child: Column(
+                      children: [
+                        AmountRow(
+                          'Commission recorded by the platform',
+                          dash.commissionTotal,
+                          bold: true,
+                        ),
+                        Text(
+                          'Rates are set by the platform administrator and may differ per order. This app shows what was recorded; it never calculates or changes commission.',
+                          style: TextStyle(
+                            color: context.palette.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      'Rates are set by the platform administrator and may differ per order. This app shows what was recorded; it never calculates or changes commission.',
-                      style: TextStyle(
-                        color: context.palette.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

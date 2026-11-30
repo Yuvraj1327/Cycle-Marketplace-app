@@ -1,4 +1,4 @@
-# My Cycle Clinic — Vendor App (Flutter, Step 8)
+# My Cycle Clinic Partner (Flutter, Step 8)
 
 Business app for bicycle shops, used-cycle sellers, spare-parts sellers and cycle-service providers. Identity is **Supabase Auth**; every business
 action goes through the **FastAPI** backend with `Authorization: Bearer <Supabase access token>`. Images go straight to Supabase Storage with the

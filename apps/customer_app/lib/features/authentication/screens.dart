@@ -83,8 +83,10 @@ class _AuthScaffold extends StatelessWidget {
               CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: heroHeight - overlap,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: heroHeight - overlap,
+                      ),
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(24, top + 20, 24, 0),
                         child: Row(
@@ -821,7 +823,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             actionLabel: 'Back to sign in',
             onAction: () => context.go('/login'),
           )
-        : Padding(
+        : SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Form(
               key: _form,

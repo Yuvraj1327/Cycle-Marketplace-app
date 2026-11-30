@@ -290,7 +290,7 @@ class _CategoryRow extends ConsumerWidget {
               84.0,
             );
             return SizedBox(
-              height: tile + 40,
+              height: tile + 40 * textScaleBoost(context),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -378,7 +378,7 @@ class _ProductRow extends ConsumerWidget {
           children: [
             _Header(title, onAction: onAction),
             SizedBox(
-              height: 268,
+              height: 268 * textScaleBoost(context),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),

@@ -437,6 +437,7 @@ class _ServiceFormScreenState extends ConsumerState<ServiceFormScreen> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<int>(
+                    isExpanded: true,
                     initialValue: _slot,
                     decoration: const InputDecoration(labelText: 'Slot length'),
                     items: [

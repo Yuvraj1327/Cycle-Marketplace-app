@@ -130,7 +130,7 @@ class _AuthHeader extends StatelessWidget {
                           ),
                           const SizedBox(width: 12),
                         ],
-                        _BrandMark(compact: showBack),
+                        Flexible(child: _BrandMark(compact: showBack)),
                       ],
                     ),
                     SizedBox(height: showBack ? 24 : 36),
@@ -194,13 +194,20 @@ class _BrandMark extends StatelessWidget {
       children: [
         VendorLogo(size: compact ? 40 : 54),
         SizedBox(width: compact ? 10 : 12),
-        Text(
-          'Cycle Vendor',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: compact ? 17 : 21,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.2,
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Cycle Vendor',
+              maxLines: 1,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: compact ? 17 : 21,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.2,
+              ),
+            ),
           ),
         ),
       ],

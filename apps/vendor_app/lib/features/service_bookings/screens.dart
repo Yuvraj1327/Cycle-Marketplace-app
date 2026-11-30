@@ -825,32 +825,34 @@ Future<String?> _askNote(
       ),
       child: Form(
         key: key,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(c).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: ctrl,
-              autofocus: true,
-              maxLines: 3,
-              maxLength: 1000,
-              decoration: InputDecoration(hintText: hint),
-              validator: (v) => required && (v ?? '').trim().length < 2
-                  ? 'Please write a note'
-                  : null,
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () {
-                if (key.currentState!.validate()) {
-                  Navigator.pop(c, ctrl.text.trim());
-                }
-              },
-              child: const Text('Confirm'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: ctrl,
+                autofocus: true,
+                maxLines: 3,
+                maxLength: 1000,
+                decoration: InputDecoration(hintText: hint),
+                validator: (v) => required && (v ?? '').trim().length < 2
+                    ? 'Please write a note'
+                    : null,
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () {
+                  if (key.currentState!.validate()) {
+                    Navigator.pop(c, ctrl.text.trim());
+                  }
+                },
+                child: const Text('Confirm'),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -886,69 +888,71 @@ class _ChargeSheetState extends State<_ChargeSheet> {
       ),
       child: Form(
         key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Record an additional charge',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Original estimate ${money(widget.estimated)} · current price ${money(widget.current)}',
-              style: TextStyle(color: context.palette.muted),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _amount,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Amount (₹)',
-                helperText:
-                    'Use a negative amount to record a correction/discount',
-              ),
-              validator: (v) {
-                final d = double.tryParse((v ?? '').trim());
-                return d == null || d == 0 ? 'Enter a non-zero amount' : null;
-              },
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _reason,
-              onChanged: (_) => setState(() {}),
-              maxLines: 2,
-              maxLength: 300,
-              decoration: const InputDecoration(
-                labelText: 'Reason (shown to the customer)',
-              ),
-              validator: (v) => (v ?? '').trim().length < 3
-                  ? 'Please explain the extra work'
-                  : null,
-            ),
-            if (amt != null && amt != 0)
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                'New current price: ${money(widget.current + amt)}',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                'Record an additional charge',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () {
-                if (_form.currentState!.validate()) {
-                  Navigator.pop(context, (
-                    double.parse(_amount.text.trim()),
-                    _reason.text.trim(),
-                  ));
-                }
-              },
-              child: const Text('Record charge'),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                'Original estimate ${money(widget.estimated)} · current price ${money(widget.current)}',
+                style: TextStyle(color: context.palette.muted),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _amount,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Amount (₹)',
+                  helperText:
+                      'Use a negative amount to record a correction/discount',
+                ),
+                validator: (v) {
+                  final d = double.tryParse((v ?? '').trim());
+                  return d == null || d == 0 ? 'Enter a non-zero amount' : null;
+                },
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _reason,
+                onChanged: (_) => setState(() {}),
+                maxLines: 2,
+                maxLength: 300,
+                decoration: const InputDecoration(
+                  labelText: 'Reason (shown to the customer)',
+                ),
+                validator: (v) => (v ?? '').trim().length < 3
+                    ? 'Please explain the extra work'
+                    : null,
+              ),
+              if (amt != null && amt != 0)
+                Text(
+                  'New current price: ${money(widget.current + amt)}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () {
+                  if (_form.currentState!.validate()) {
+                    Navigator.pop(context, (
+                      double.parse(_amount.text.trim()),
+                      _reason.text.trim(),
+                    ));
+                  }
+                },
+                child: const Text('Record charge'),
+              ),
+            ],
+          ),
         ),
       ),
     );

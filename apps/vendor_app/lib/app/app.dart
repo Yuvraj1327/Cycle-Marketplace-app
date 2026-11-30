@@ -14,7 +14,7 @@ class VendorApp extends ConsumerWidget {
       pushControllerProvider,
     ); // keeps device registration and notification taps alive for the whole session
     return MaterialApp.router(
-      title: 'My Cycle Clinic',
+      title: 'My Cycle Clinic Partner',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       darkTheme: buildDarkTheme(),

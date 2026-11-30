@@ -117,11 +117,15 @@ class MetricCard extends StatelessWidget {
           ),
           Text(
             label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(color: context.palette.muted, fontSize: 12),
           ),
           if (caption != null)
             Text(
               caption!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(color: context.palette.muted, fontSize: 11),
             ),
         ],

@@ -275,11 +275,11 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
           SliverPadding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: MediaQuery.sizeOf(context).width >= 600 ? 3 : 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: .66,
+                childAspectRatio: .66 / textScaleBoost(context),
               ),
               itemCount: c.items.length,
               itemBuilder: (_, i) => ProductCard(c.items[i]),

@@ -40,11 +40,13 @@ class CategoriesScreen extends ConsumerWidget {
                 child: GridView.builder(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: MediaQuery.sizeOf(context).width >= 600
+                        ? 3
+                        : 2,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 1.15,
+                    childAspectRatio: 1.15 / textScaleBoost(context),
                   ),
                   itemCount: list.length,
                   itemBuilder: (_, i) {

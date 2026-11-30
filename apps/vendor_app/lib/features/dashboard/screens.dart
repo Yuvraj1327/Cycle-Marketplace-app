@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -98,13 +100,25 @@ class DashboardScreen extends ConsumerWidget {
                   icon: Icons.notifications_active_outlined,
                 ),
               const SectionTitle('Overview'),
-              GridView.count(
-                crossAxisCount: 2,
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.2,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: MediaQuery.sizeOf(context).width >= 600
+                      ? 3
+                      : 2,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  // 1.2 ratio on normal phones; never shorter than the card's content on small ones
+                  mainAxisExtent: math.max(
+                    (MediaQuery.sizeOf(context).width -
+                            2 * AppSpacing.lg -
+                            10) /
+                        2 /
+                        1.2,
+                    140 * textScaleBoost(context),
+                  ),
+                ),
                 children: [
                   MetricCard(
                     label: 'Total orders',

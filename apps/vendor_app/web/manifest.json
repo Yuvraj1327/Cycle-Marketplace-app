@@ -1,11 +1,11 @@
 {
-    "name": "My Cycle Clinic",
-    "short_name": "My Cycle Clinic",
+    "name": "My Cycle Clinic Partner",
+    "short_name": "My Cycle Clinic Partner",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#01575A",
     "theme_color": "#01575A",
-    "description": "My Cycle Clinic - cycle marketplace and repair services.",
+    "description": "My Cycle Clinic Partner - manage your cycle shop, products and services.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
