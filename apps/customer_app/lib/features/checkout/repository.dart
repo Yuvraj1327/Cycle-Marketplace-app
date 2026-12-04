@@ -55,4 +55,8 @@ class PaymentRepository {
   /// (Re)start an online payment for an unpaid order. Returns the provider's public checkout payload.
   Future<Map<String, dynamic>> start(String orderId) async =>
       asMap(await _api.post('/payments/create', body: {'order_id': orderId}));
+
+  /// Current status of one of the customer's payments. It only changes on the provider's verified webhook.
+  Future<Map<String, dynamic>> status(String paymentId) async =>
+      asMap(await _api.get('/payments/$paymentId'));
 }

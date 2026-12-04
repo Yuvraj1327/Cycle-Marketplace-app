@@ -159,6 +159,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       await ref.read(cartProvider.notifier).reload();
       ref.read(ordersTickProvider.notifier).bump();
       if (!mounted) return;
+      // Online order: open Razorpay straight away. Whatever happens, the order exists and the confirmation screen offers "Pay now" to retry.
+      if (result.payment.method == 'online' && result.clientPayload != null) {
+        final launched = await ref
+            .read(paymentLauncherProvider)
+            .launch(
+              context,
+              payment: result.payment,
+              clientPayload: result.clientPayload!,
+            );
+        if (!mounted) return;
+        final status = launched.outcome == PaymentLaunchOutcome.completed
+            ? await waitForPaymentStatus(
+                ref.read(paymentRepositoryProvider),
+                result.payment.id,
+              )
+            : null;
+        if (!mounted) return;
+        showSnack(
+          context,
+          paymentOutcomeMessage(launched, status),
+          error:
+              launched.outcome == PaymentLaunchOutcome.failed ||
+              status == 'failed',
+        );
+      }
       context.pushReplacement('/order-confirmation/${result.order.summary.id}');
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -926,8 +951,48 @@ class OrderConfirmationScreen extends ConsumerWidget {
   }
 }
 
-/// Online payment entry point. It asks the backend to (re)start the payment and hands the provider payload to the [PaymentLauncher].
-/// With no provider SDK integrated it reports that plainly - it never shows a fake success.
+/// After Razorpay's widget reports a submission, wait briefly for the backend's verified webhook to move the payment out of pending/processing.
+/// Returns the final backend status, or null if it is still undecided (the webhook can lag; the order screen keeps showing the real state).
+Future<String?> waitForPaymentStatus(
+  PaymentRepository repo,
+  String paymentId,
+) async {
+  for (var i = 0; i < 10; i++) {
+    try {
+      final status = (await repo.status(paymentId))['status']?.toString();
+      if (status != null && status != 'pending' && status != 'processing') {
+        return status;
+      }
+    } catch (_) {
+      // transient network error: keep waiting; the order screen shows the truth either way
+    }
+    await Future<void>.delayed(const Duration(seconds: 2));
+  }
+  return null;
+}
+
+/// Customer-facing text for a launch outcome plus the backend's payment status (never claims "paid" unless the backend says so).
+String paymentOutcomeMessage(PaymentLaunchResult r, String? backendStatus) {
+  switch (r.outcome) {
+    case PaymentLaunchOutcome.notAvailable:
+      return 'Online payment is not available in this version of the app. Your order is held until the payment window ends.';
+    case PaymentLaunchOutcome.cancelled:
+      return 'Payment was cancelled. Your order is saved - tap "Pay now" to try again.';
+    case PaymentLaunchOutcome.failed:
+      return '${r.message ?? 'The payment did not go through.'} Your order is saved - tap "Pay now" to try again.';
+    case PaymentLaunchOutcome.completed:
+      return switch (backendStatus) {
+        'successful' => 'Payment received. Thank you!',
+        'failed' || 'cancelled' =>
+          'The payment did not go through. Tap "Pay now" to try again.',
+        _ =>
+          'Payment submitted. We will confirm it as soon as the payment provider notifies us.',
+      };
+  }
+}
+
+/// Online payment entry point. It asks the backend to (re)start the payment (creating the Razorpay order) and hands the public payload to the
+/// [PaymentLauncher]. It never shows a fake success: only the backend's verified status says "paid".
 class PayNowCard extends ConsumerStatefulWidget {
   const PayNowCard({super.key, required this.orderId, this.dueAt});
   final String orderId;
@@ -951,28 +1016,38 @@ class _PayNowCardState extends ConsumerState<PayNowCard> {
           .read(paymentRepositoryProvider)
           .start(widget.orderId);
       final payment = Payment.fromJsonSafe(payload);
+      // the provider's public checkout values live under `client_payload` (null if the backend did not start a provider payment)
+      final clientPayload = payload['client_payload'];
+      if (clientPayload is! Map) {
+        if (mounted) {
+          setState(
+            () => _message =
+                'The payment could not be started. Please try again.',
+          );
+        }
+        return;
+      }
       if (!mounted) return;
       final outcome = await ref
           .read(paymentLauncherProvider)
-          .launch(context, payment: payment, clientPayload: payload);
+          .launch(
+            context,
+            payment: payment,
+            clientPayload: Map<String, dynamic>.from(clientPayload),
+          );
       if (!mounted) return;
-      switch (outcome) {
-        case PaymentLaunchOutcome.notAvailable:
-          setState(
-            () => _message =
-                'The online payment gateway is not connected in this version of the app yet, so this payment cannot be completed here. Your order is held until the payment window ends.',
-          );
-        case PaymentLaunchOutcome.cancelled:
-          setState(
-            () => _message = 'Payment was cancelled. You can try again.',
-          );
-        case PaymentLaunchOutcome.completed:
-          ref.invalidate(orderDetailProvider(widget.orderId));
-          setState(
-            () => _message =
-                'Payment submitted. We will confirm it as soon as the payment provider notifies us.',
-          );
+      final status = outcome.outcome == PaymentLaunchOutcome.completed
+          ? await waitForPaymentStatus(
+              ref.read(paymentRepositoryProvider),
+              payment.id,
+            )
+          : null;
+      if (!mounted) return;
+      if (outcome.outcome == PaymentLaunchOutcome.completed) {
+        ref.invalidate(orderDetailProvider(widget.orderId));
+        ref.read(ordersTickProvider.notifier).bump();
       }
+      setState(() => _message = paymentOutcomeMessage(outcome, status));
     } on ApiException catch (e) {
       if (mounted) {
         setState(
