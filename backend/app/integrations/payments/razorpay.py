@@ -33,9 +33,11 @@ API_BASE = "https://api.razorpay.com/v1"
 TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 
 # Razorpay webhook event -> canonical event (see base.PAYMENT_EVENTS). Everything else is acknowledged and ignored.
-#   order.paid is NOT mapped: it always accompanies payment.captured, which already carries the payment id.
+#   payment.captured and order.paid both mean "money received" and both carry the payment entity; they arrive as two events with different ids, so
+#   whichever lands second is reported by apply_payment_event as `already_applied` (no double processing).
 EVENT_MAP = {
     "payment.captured": "payment.succeeded",
+    "order.paid": "payment.succeeded",
     "payment.failed": "payment.failed",
     "payment.authorized": "payment.processing",
     "refund.processed": "refund.processed",

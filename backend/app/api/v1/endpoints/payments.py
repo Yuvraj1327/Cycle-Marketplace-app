@@ -26,6 +26,7 @@ def create_payment(body: PaymentCreate, user: CurrentUser = Depends(require_cust
     return service.create_for_order(user, body.order_id)
 
 
+@router.post("/razorpay/webhook", response_model=WebhookAck, include_in_schema=False)   # alias: the URL registered in the Razorpay Dashboard
 @router.post("/webhook", response_model=WebhookAck, summary="Payment provider webhook",
              description="**Public endpoint, authenticated by the provider's signature** over the raw request body (verified before anything is read). "
              "Idempotent: every event id is processed once, so provider retries are safe. Only verified events change payment/order state; amount or "
