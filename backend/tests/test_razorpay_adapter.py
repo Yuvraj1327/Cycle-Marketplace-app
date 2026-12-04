@@ -156,16 +156,15 @@ ALIAS = "/api/v1/payments/razorpay/webhook"
 
 
 @pytest.fixture
-def rz_world(world):
+def rz_world(world, client):
     """The `world` fixture, but with the REAL Razorpay adapter (HTTP mocked) instead of the test double."""
     from app.core.dependencies import get_provider
-    from app.main import app
 
     def handler(req: httpx.Request):
         body = json.loads(req.content)
         return httpx.Response(200, json={"id": "order_RZ1", "amount": body["amount"], "currency": body["currency"]})
     rz = make(handler)
-    app.dependency_overrides[get_provider] = lambda: rz
+    client.app.dependency_overrides[get_provider] = lambda: rz        # the app object the test client really serves
     return world
 
 
