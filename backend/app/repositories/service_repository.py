@@ -43,7 +43,7 @@ class VendorServiceRepository(BaseRepository):
     def __init__(self, client):
         super().__init__(client)
 
-    def search(self, *, category_id=None, vendor_id=None, active_only=False, is_active=None, q_name=None, page=1, limit=20, is_available=None) -> tuple[list[Row], int]:
+    def search(self, *, category_id=None, vendor_id=None, active_only=False, is_active=None, q_name=None, page=1, limit=20, is_available=None, template=None) -> tuple[list[Row], int]:
         q = self.client.table(self.table).select("*", count=CountMethod.exact)
         if active_only:
             q = q.eq("is_active", True).eq("is_available", True)
@@ -53,6 +53,8 @@ class VendorServiceRepository(BaseRepository):
             q = q.eq("is_available", is_available)
         if category_id:
             q = q.eq("service_category_id", category_id)
+        if template:
+            q = q.eq("service_template", template)
         if vendor_id:
             q = q.eq("vendor_id", vendor_id)
         if q_name:
@@ -67,6 +69,14 @@ class VendorServiceRepository(BaseRepository):
             q = q.eq("vendor_id", vendor_id)
         res = self._run(q.limit(1))
         return res.data[0] if res.data else None
+
+    def find_template(self, vendor_id: str, template: str) -> Row | None:
+        res = self._run(self.client.table(self.table).select("*").eq("vendor_id", vendor_id).eq("service_template", template).limit(1))
+        return res.data[0] if res.data else None
+
+    def templates_of(self, vendor_id: str) -> list[Row]:
+        """The vendor's services that fill one of the standard package slots (at most one per package)."""
+        return self._run(self.client.table(self.table).select("*").eq("vendor_id", vendor_id).neq("service_template", "custom")).data
 
     def modify(self, service_id: str, values: Row, *, vendor_id: str) -> Row | None:
         res = self._run(self.client.table(self.table).update(values).eq("id", service_id).eq("vendor_id", vendor_id))
@@ -85,6 +95,14 @@ class VendorServiceRepository(BaseRepository):
 
     def categories_by_ids(self, ids: list[str]) -> list[Row]:
         return self._run(self.client.table("service_categories").select("*").in_("id", ids)).data if ids else []
+
+    def activities(self) -> list[Row]:
+        """The whole job-card checklist (inactive items included, so older services still show their activity names)."""
+        return self._run(self.client.table("service_activities").select("*").order("sort_order").order("id")).data
+
+    def category_by_slug(self, slug: str) -> Row | None:
+        res = self._run(self.client.table("service_categories").select("*").eq("slug", slug).eq("is_active", True).limit(1))
+        return res.data[0] if res.data else None
 
     def vendors_public(self, vendor_ids: list[str]) -> list[Row]:
         cols = "id,business_name,city,state,business_types,pickup_available,service_area_postal_codes,service_radius_km,operating_hours"

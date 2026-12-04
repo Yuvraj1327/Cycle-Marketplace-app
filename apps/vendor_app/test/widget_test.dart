@@ -283,4 +283,131 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(find.text('No orders yet'), findsOneWidget);
   });
+
+  testWidgets(
+    'Manage services: packages are optional, nothing is pre-filled, the dealer ticks activities and sets the price',
+    (tester) async {
+      final activities = [
+        for (var i = 1; i <= 28; i++) {'id': i, 'name': 'Activity number $i'},
+      ];
+      Map<String, dynamic> tpl(String k, String n) => {
+        'key': k,
+        'name': n,
+        'hint': 'hint',
+        'service': null,
+      };
+      final base = backend(vendor: vendorJson());
+      final r = await pumpApp(
+        tester,
+        responder: (o) {
+          switch ((o.method, o.path)) {
+            case ('GET', '/vendor/services/templates'):
+              return jsonBody([
+                tpl('safety', 'Safety Service'),
+                tpl('general', 'General Service'),
+                tpl('overhaul', 'Overhaul Service'),
+                tpl('custom', 'Other / Custom Service'),
+              ]);
+            case ('GET', '/service-activities'):
+              return jsonBody(activities);
+            case ('POST', '/vendor/services'):
+              return jsonBody({
+                'id': 's1',
+                'service_category_id': 'c',
+                'name': 'Safety Service',
+                'price': 450,
+                'is_active': true,
+                'is_available': true,
+                'slot_minutes': 60,
+                'max_bookings_per_slot': 1,
+                'service_template': 'safety',
+                'included_activity_ids': [1, 2],
+              }, 201);
+          }
+          return base(o);
+        },
+      );
+      await signIn(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Services'),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.tap(find.text('My services'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      // the standard packages and the custom option are listed; none is configured yet, so no price/activities are shown
+      expect(find.text('Safety Service'), findsOneWidget);
+      expect(find.text('General Service'), findsOneWidget);
+      expect(find.text('Overhaul Service'), findsOneWidget);
+      expect(find.text('Not offered yet'), findsWidgets);
+      expect(find.textContaining('activities included'), findsNothing);
+      await tester.drag(find.text('General Service'), const Offset(-400, 0));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.text('Other / Custom Service'), findsOneWidget);
+      await tester.drag(
+        find.text('Other / Custom Service'),
+        const Offset(600, 0),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+      await tester.tap(find.text('Safety Service'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.text('Set up Safety Service'), findsOneWidget);
+      expect(
+        find.text('Service category'),
+        findsNothing,
+        reason: 'packages use the default category',
+      );
+      expect(
+        find.widgetWithText(TextFormField, 'Safety Service'),
+        findsOneWidget,
+        reason: 'the name is only a suggestion',
+      );
+      expect(
+        find.text('0 of 28 selected'),
+        findsOneWidget,
+        reason: 'no activity is pre-assigned',
+      );
+      expect(find.text('1. Activity number 1'), findsOneWidget);
+      await tester.tap(find.text('1. Activity number 1'));
+      await tester.pump();
+      await tester.tap(find.text('2. Activity number 2'));
+      await tester.pump();
+      expect(find.text('2 of 28 selected'), findsOneWidget);
+      await tester.tap(find.text('Select all'));
+      await tester.pump();
+      expect(find.text('28 of 28 selected'), findsOneWidget);
+      await tester.tap(find.text('Clear'));
+      await tester.pump();
+      await tester.tap(find.text('1. Activity number 1'));
+      await tester.tap(find.text('2. Activity number 2'));
+      await tester.pump();
+      // the price is the dealer's: empty and required
+      final scroll = find
+          .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+          .first;
+      final save = find.widgetWithText(FilledButton, 'Add service');
+      await tester.scrollUntilVisible(save, 500, scrollable: scroll);
+      await tester.tap(save);
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(r.http.requests.where((o) => o.method == 'POST'), isEmpty);
+      await tester.drag(scroll, const Offset(0, 4000)); // back to the top
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.text('Enter a price'), findsOneWidget);
+      await tester.enterText(field('Price (₹)'), '450');
+      await tester.scrollUntilVisible(save, 500, scrollable: scroll);
+      await tester.tap(save);
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      final post = r.http.requests.singleWhere(
+        (o) => o.method == 'POST' && o.path == '/vendor/services',
+      );
+      final body = post.data as Map<String, dynamic>;
+      expect(body['service_template'], 'safety');
+      expect(body['price'], 450);
+      expect(body['included_activity_ids'], [1, 2]);
+      expect(body.containsKey('service_category_id'), isFalse);
+    },
+  );
 }

@@ -157,6 +157,8 @@ class BookingImage {
 
 class BookingDetail {
   const BookingDetail({
+    this.serviceDescription,
+    this.includedActivities = const [],
     required this.summary,
     required this.cycle,
     required this.issue,
@@ -175,6 +177,10 @@ class BookingDetail {
     required this.canCancel,
   });
   final BookingSummary summary;
+
+  /// Snapshot taken when the booking was made: later edits by the provider never change it.
+  final String? serviceDescription;
+  final List<String> includedActivities;
   final Map<String, dynamic> cycle;
   final String issue;
   final int? durationMinutes;
@@ -193,7 +199,12 @@ class BookingDetail {
 
   factory BookingDetail.fromJson(dynamic json) {
     final j = asMap(json);
+    final snap = asMap(j['service_snapshot']);
     return BookingDetail(
+      serviceDescription: asStringOrNull(snap['description']),
+      includedActivities: asMapList(
+        snap['included_activities'],
+      ).map((a) => '${a['name'] ?? ''}').where((n) => n.isNotEmpty).toList(),
       summary: BookingSummary.fromJson(j),
       cycle: asMap(j['cycle']),
       issue: j['issue_description'] as String,

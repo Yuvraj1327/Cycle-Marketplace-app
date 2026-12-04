@@ -52,13 +52,15 @@ class FakeServiceSQL:
         if any(b["customer_id"] == p["customer_id"] and b["vendor_service_id"] == vs["id"] and str(b["preferred_date"]) == str(p["preferred_date"])
                and str(b["preferred_slot_start"])[:5] == p["slot_start"][:5] and b["status"] in OPEN for b in self.rows("service_bookings")):
             raise cm("duplicate_booking")
+        acts = [{"id": a["id"], "name": a["name"]} for a in sorted(self.rows("service_activities"), key=lambda a: (a["sort_order"], a["id"])) if a["id"] in (vs.get("included_activity_ids") or [])]
         b = self.new("service_bookings", booking_number=f"BKG-{len(self.rows('service_bookings')) + 1:08d}", customer_id=p["customer_id"], vendor_id=vs["vendor_id"],
                      vendor_service_id=vs["id"], service_name=vs["name"], service_category_id=vs["service_category_id"], vendor_name=vp["business_name"],
                      cycle_brand=p.get("cycle_brand"), cycle_model=p.get("cycle_model"), cycle_details=p.get("cycle_details"), issue_description=p["issue_description"],
                      preferred_date=p["preferred_date"], preferred_slot_start=p["slot_start"], preferred_slot_end=p["slot_end"], needs_pickup_dropoff=needs,
                      estimated_price=float(vs["price"]), estimated_duration_minutes=vs.get("estimated_duration_minutes"), final_price=None, price_change_reason=None,
                      status="pending", vendor_notes=None, rejection_reason=None, cancellation_reason=None, cancelled_by=None, accepted_at=None, completed_at=None,
-                     completion_notes=None, confirmed_date=None, confirmed_slot_start=None, confirmed_slot_end=None)
+                     completion_notes=None, confirmed_date=None, confirmed_slot_start=None, confirmed_slot_end=None,
+                     service_description=vs.get("description"), service_template=vs.get("service_template", "custom"), included_activities=acts)
         self._history(b, None, "pending", p["customer_id"], None)
         if needs:
             self.new("pickup_dropoff_requests", booking_id=b["id"], pickup_address_id=p.get("pickup_address_id"), pickup_address=p["pickup_address"],

@@ -164,6 +164,85 @@ void main() {
       expect(s.toJson()['available_days'], ['mon']);
       expect(s.toJson().keys, isNot(contains('vendor_id')));
     });
+    test(
+      'service package payload: template + the dealer\'s own activities; no category for packages',
+      () {
+        const s = ServiceInput(
+          template: 'safety',
+          activityIds: [1, 5, 11],
+          name: 'Safety Service',
+          price: 450,
+          isAvailable: true,
+          slotMinutes: 60,
+          maxPerSlot: 1,
+        );
+        final j = s.toJson();
+        expect(j['service_template'], 'safety');
+        expect(j['included_activity_ids'], [1, 5, 11]);
+        expect(j['price'], 450);
+        expect(
+          j.keys,
+          isNot(contains('service_category_id')),
+          reason: 'the backend defaults / keeps the category',
+        );
+        const none = ServiceInput(
+          name: 'Other',
+          price: 1,
+          isAvailable: true,
+          slotMinutes: 60,
+          maxPerSlot: 1,
+        );
+        expect(none.toJson()['service_template'], 'custom');
+        expect(
+          none.toJson()['included_activity_ids'],
+          isEmpty,
+          reason: 'nothing is pre-selected',
+        );
+      },
+    );
+    test('service models parse template, activities and snapshots', () {
+      final v = VendorService.fromJson({
+        'id': 's1',
+        'service_category_id': 'c',
+        'name': 'Safety Service',
+        'price': 500,
+        'is_active': true,
+        'is_available': true,
+        'slot_minutes': 60,
+        'max_bookings_per_slot': 1,
+        'service_template': 'safety',
+        'included_activity_ids': [1, 5],
+      });
+      expect(v.template, 'safety');
+      expect(v.activityIds, [1, 5]);
+      final legacy = VendorService.fromJson({
+        'id': 's2',
+        'name': 'Old',
+        'price': 10,
+        'slot_minutes': 60,
+        'max_bookings_per_slot': 1,
+      });
+      expect(legacy.template, 'custom');
+      expect(legacy.activityIds, isEmpty);
+      final t = ServiceTemplate.fromJson({
+        'key': 'general',
+        'name': 'General Service',
+        'hint': 'h',
+        'service': null,
+      });
+      expect(t.service, isNull);
+      expect(t.isCustom, isFalse);
+      expect(ServiceActivity.fromJson({'id': 3, 'name': 'x'}).id, 3);
+      final snap = ServiceSnapshot.fromJson({
+        'description': 'd',
+        'template': 'safety',
+        'included_activities': [
+          {'id': 1, 'name': 'Frame alignment check'},
+        ],
+      });
+      expect(snap.activities, ['Frame alignment check']);
+      expect(ServiceSnapshot.fromJson(null).activities, isEmpty);
+    });
   });
 
   group('status workflows mirror the backend state machines', () {

@@ -35,15 +35,29 @@ def provider(v: Row | None) -> dict | None:
             "operating_hours": v.get("operating_hours") or {}}
 
 
-def service_public(s: Row, cats: dict[str, Row], vendors: dict[str, Row]) -> dict[str, Any]:
+def activities_out(ids: list[int] | None, acts: dict[int, Row]) -> list[dict[str, Any]]:
+    """Checklist items by id, in checklist order, named from the reference table."""
+    return [{"id": i, "name": acts[i]["name"]} for i in sorted(set(ids or [])) if i in acts]
+
+
+def service_public(s: Row, cats: dict[str, Row], vendors: dict[str, Row], acts: dict[int, Row] | None = None) -> dict[str, Any]:
     keys = ("id", "name", "description", "price", "estimated_duration_minutes", "is_available", "available_days", "slot_minutes", "created_at")
-    return {**{k: s.get(k) for k in keys}, "category": category_ref(cats.get(s["service_category_id"])), "provider": provider(vendors.get(s["vendor_id"]))}
+    return {**{k: s.get(k) for k in keys}, "category": category_ref(cats.get(s["service_category_id"])), "provider": provider(vendors.get(s["vendor_id"])),
+            "service_template": s.get("service_template") or "custom", "included_activities": activities_out(s.get("included_activity_ids"), acts or {})}
 
 
-def service_owner(s: Row, cats: dict[str, Row]) -> dict[str, Any]:
+def service_owner(s: Row, cats: dict[str, Row], acts: dict[int, Row] | None = None) -> dict[str, Any]:
     keys = ("id", "service_category_id", "name", "description", "price", "estimated_duration_minutes", "is_active", "is_available", "available_days",
             "slot_minutes", "max_bookings_per_slot", "created_at", "updated_at")
-    return {**{k: s.get(k) for k in keys}, "category": category_ref(cats.get(s["service_category_id"]))}
+    return {**{k: s.get(k) for k in keys}, "category": category_ref(cats.get(s["service_category_id"])),
+            "service_template": s.get("service_template") or "custom", "included_activity_ids": sorted(set(s.get("included_activity_ids") or [])),
+            "included_activities": activities_out(s.get("included_activity_ids"), acts or {})}
+
+
+def service_snapshot(b: Row) -> dict[str, Any]:
+    """What the customer bought, exactly as it was when they booked (never recomputed from the vendor's current service)."""
+    return {"name": b["service_name"], "description": b.get("service_description"), "template": b.get("service_template"),
+            "included_activities": [{"id": a["id"], "name": a["name"]} for a in (b.get("included_activities") or [])]}
 
 
 def pickup_out(r: Row | None) -> dict[str, Any] | None:
@@ -82,7 +96,7 @@ def note_out(n: Row) -> dict[str, Any]:
 def detail(b: Row, *, pickup: Row | None, charges: list[Row], notes: list[Row], images: list[dict], category: Row | None, vendor: dict | None,
            charges_configured: bool | None, can_cancel: bool) -> dict[str, Any]:
     pr = pricing(b, pickup, charges, charges_configured)
-    return {**summary(b, pr["current_price"]), "service_id": b.get("vendor_service_id"), "service_category": category_ref(category), "vendor": vendor,
+    return {**summary(b, pr["current_price"]), "service_id": b.get("vendor_service_id"), "service_snapshot": service_snapshot(b), "service_category": category_ref(category), "vendor": vendor,
             "cycle": {"brand": b.get("cycle_brand"), "model": b.get("cycle_model"), "details": b.get("cycle_details")}, "issue_description": b["issue_description"],
             "estimated_duration_minutes": b.get("estimated_duration_minutes"), "pricing": pr, "pickup": pickup_out(pickup),
             "charges": [charge_out(c) for c in charges], "notes": [note_out(n) for n in notes], "images": images,

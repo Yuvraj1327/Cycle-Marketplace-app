@@ -228,6 +228,11 @@ class ServiceCard extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   _Meta(Icons.schedule, s.durationLabel),
+                  if (s.includedActivities.isNotEmpty)
+                    _Meta(
+                      Icons.checklist,
+                      '${s.includedActivities.length} activities included',
+                    ),
                   if (s.provider?.location.isNotEmpty == true)
                     _Meta(Icons.place_outlined, s.provider!.location),
                   if (s.provider?.pickupAvailable == true)
@@ -308,6 +313,34 @@ class NotificationsButton extends ConsumerWidget {
 }
 
 /// A labelled row used on detail screens.
+/// A checklist of the maintenance activities a service includes (names only).
+class ActivityList extends StatelessWidget {
+  const ActivityList(this.names, {super.key});
+  final List<String> names;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final n in names)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.check_circle_outline,
+                size: 18,
+                color: context.palette.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(n, style: const TextStyle(height: 1.3))),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
 class InfoRow extends StatelessWidget {
   const InfoRow(this.label, this.value, {super.key, this.bold = false});
   final String label;

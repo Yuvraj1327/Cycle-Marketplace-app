@@ -83,6 +83,15 @@ def _clause(row, text):
 
 # ---- Step 12: record every table/column/RPC the backend touches, so test_zz_schema_conformance.py can check them against the REAL schema.
 # The in-memory double silently accepts a misspelled column or a missing NOT NULL value; PostgreSQL would not.
+def _checklist_rows():
+    """The 28 job-card activities, read from the real migration (single source of truth)."""
+    import re
+    from pathlib import Path
+    sql = next(Path(__file__).resolve().parents[2].joinpath("supabase", "migrations").glob("*_service_templates_activities.sql")).read_text()
+    return [{"id": int(i), "name": n.replace("''", "'"), "sort_order": int(o), "is_active": True, "created_at": "2026-01-01T00:00:00+00:00"}
+            for i, n, o in re.findall(r"^\s*\((\d+),\s*'((?:[^']|'')+)',\s*(\d+)\)", sql, re.M)]
+
+
 RECORDED: dict = {"columns": set(), "inserts": {}, "values": set(), "rpcs": {}}
 
 
@@ -152,6 +161,7 @@ class FakeQuery:
             hit = [r for r in rows if db.visible(self.table_name, r, self.actor) and match(r) and db.can_write_row(self.table_name, r, self.actor)]
             for r in hit:
                 cand = {**r, **self.payload, "updated_at": db.now()}
+                db.before_update(self.table_name, cand, r)
                 db.check_write(self.table_name, "update", cand, r, self.actor)
                 db.check_unique(self.table_name, cand, [x for x in rows if x is not r])
                 before = dict(r)
@@ -265,6 +275,8 @@ class FakeDB:
         if name == "vendor_public_profiles":   # the public-safe view of approved vendors
             keep = ("id", "business_name", "business_types", "description", "city", "state", "pickup_available", "operating_hours", "service_area_postal_codes", "service_radius_km")
             return [{k: v.get(k) for k in keep} for v in self.tables.get("vendor_profiles", []) if self.vendor_ok(v["id"])]
+        if name == "service_activities" and name not in self.tables:
+            self.tables[name] = _checklist_rows()
         return self.tables.setdefault(name, [])
 
     def table(self, name):          # service-level access (used by Step 3 tests and the admin script)
@@ -308,7 +320,7 @@ class FakeDB:
         if table == "product_images":
             prod = next((p for p in self.rows("products") if p["id"] == row["product_id"]), None)
             return bool(prod and self.visible("products", prod, actor))
-        if table in ("categories", "service_categories"):
+        if table in ("categories", "service_categories", "service_activities"):
             return row["is_active"]
         if table == "vendor_services":
             v = self.vendor_of(actor) if actor else None
@@ -373,7 +385,7 @@ class FakeDB:
             prod = next((p for p in self.rows("products") if p["id"] == row["product_id"]), None)
             return bool(prod and self.can_write_row("products", prod, actor))
         if table in ("categories", "banners", "orders", "payments", "refunds", "vendor_orders", "order_items", "platform_settings", "commission_rules",
-                     "service_categories", "service_bookings", "pickup_dropoff_requests", "support_tickets"):
+                     "service_categories", "service_activities", "service_bookings", "pickup_dropoff_requests", "support_tickets"):
             return False
         if table == "vendor_services":
             v = self.vendor_of(actor) if actor else None
@@ -387,7 +399,7 @@ class FakeDB:
         if actor == SERVICE or self.role(actor) == "admin":
             return
         if table in ("categories", "banners", "platform_settings", "coupons", "commission_rules", "orders", "payments", "refunds", "vendor_orders", "order_items", "audit_log",
-                     "service_categories", "service_bookings", "pickup_dropoff_requests", "service_charges", "service_booking_notes", "booking_status_history"):
+                     "service_categories", "service_activities", "service_bookings", "pickup_dropoff_requests", "service_charges", "service_booking_notes", "booking_status_history"):
             raise _pg_error("42501", "row-level security")
         if table == "vendor_services":
             v = self.vendor_of(actor) if actor else None
@@ -412,6 +424,20 @@ class FakeDB:
                 raise _pg_error("42501", "row-level security")
         if table in ("carts", "wishlists") and new["user_id"] != actor:
             raise _pg_error("42501", "row-level security")
+
+    def _normalize_activities(self, row, old=None):
+        """Python twin of trigger normalize_service_activities (migration 23): ids must be ACTIVE checklist items; stored de-duplicated and sorted."""
+        ids = list(row.get("included_activity_ids") or [])
+        if old is None or ids != list(old.get("included_activity_ids") or []):
+            active = {a["id"] for a in self.rows("service_activities") if a["is_active"]}
+            bad = [i for i in ids if i not in active]
+            if bad:
+                raise _pg_error("23514", f"unknown or inactive service activity: {bad}")
+            row["included_activity_ids"] = sorted(set(ids))
+
+    def before_update(self, table, new, old):
+        if table == "vendor_services":
+            self._normalize_activities(new, old)
 
     def after_update(self, table, old, new):
         """Python twin of the AFTER UPDATE triggers of migration 20 (the real ones run against PostgreSQL in test_sql_integrity.py)."""
@@ -473,6 +499,8 @@ class FakeDB:
             row.setdefault("is_active", True); row.setdefault("is_available", True); row.setdefault("slot_minutes", 60); row.setdefault("max_bookings_per_slot", 1)
             for k in ("description", "estimated_duration_minutes", "available_days"):
                 row.setdefault(k, None)
+            row.setdefault("service_template", "custom"); row.setdefault("included_activity_ids", [])
+            self._normalize_activities(row)
         if table == "service_categories":
             row.setdefault("is_active", True); row.setdefault("sort_order", 0)
             for k in ("description", "image_path"):
@@ -515,6 +543,9 @@ class FakeDB:
                 raise _pg_error("23505", "duplicate item")
         if table == "vendor_services" and any(o["vendor_id"] == row["vendor_id"] and o["service_category_id"] == row["service_category_id"] and o["name"] == row["name"] for o in others):
             raise _pg_error("23505", "service exists")
+        if table == "vendor_services" and row.get("service_template", "custom") != "custom" and any(
+                o["vendor_id"] == row["vendor_id"] and o.get("service_template") == row["service_template"] for o in others):
+            raise _pg_error("23505", "one package per vendor")
         if table == "service_categories" and any(o["slug"] == row["slug"] for o in others):
             raise _pg_error("23505", "slug taken")
         if table in ("carts", "wishlists") and any(o["user_id"] == row["user_id"] for o in others):

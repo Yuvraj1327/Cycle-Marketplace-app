@@ -698,6 +698,115 @@ void main() {
     );
   });
 
+  group('service packages and the job-card checklist', () {
+    test('the checklist has the 28 job-card activities', () async {
+      final acts = await ServiceRepository(va()).activities();
+      expect(acts.length, 28);
+      expect(acts.first.id, 1);
+      expect(acts.last.name, 'Bicycle Care advice');
+    });
+    test(
+      'templates carry no price or activities; the dealer may offer any subset',
+      () async {
+        final repo = ServiceRepository(vb());
+        final t = await repo.templates();
+        expect(t.map((x) => x.key), [
+          'safety',
+          'general',
+          'overhaul',
+          'custom',
+        ]);
+        expect(t.every((x) => x.service == null), isTrue);
+        final general = await repo.create(
+          const ServiceInput(
+            template: 'general',
+            name: 'General Service',
+            price: 900,
+            durationMinutes: 120,
+            activityIds: [8, 9, 10],
+            isAvailable: true,
+            slotMinutes: 60,
+            maxPerSlot: 1,
+          ),
+        );
+        expect(general.template, 'general');
+        expect(general.price, 900);
+        expect(general.activityIds, [8, 9, 10]);
+        expect(general.categoryName, 'General Servicing');
+        final after = await repo.templates();
+        expect(
+          after.firstWhere((x) => x.key == 'general').service?.id,
+          general.id,
+        );
+        expect(after.firstWhere((x) => x.key == 'safety').service, isNull);
+        expect(after.firstWhere((x) => x.key == 'overhaul').service, isNull);
+      },
+    );
+    test(
+      'one of each package, unlimited custom, validated activities, vendor isolation',
+      () async {
+        final repo = ServiceRepository(va());
+        const base = ServiceInput(
+          template: 'safety',
+          name: 'Safety Service',
+          price: 500,
+          isAvailable: true,
+          slotMinutes: 60,
+          maxPerSlot: 1,
+        );
+        final s = await repo.create(base);
+        expect(s.activityIds, isEmpty, reason: 'nothing is pre-assigned');
+        await expectApiError(
+          repo.create(base),
+          code: 'template_exists',
+          status: 409,
+        );
+        await expectApiError(
+          repo.create(
+            const ServiceInput(
+              name: 'Disc bleed',
+              price: 300,
+              activityIds: [1, 99],
+              isAvailable: true,
+              slotMinutes: 60,
+              maxPerSlot: 1,
+            ),
+          ),
+          code: 'invalid_activity',
+        );
+        final c = await repo.create(
+          const ServiceInput(
+            name: 'Disc bleed',
+            price: 300,
+            activityIds: [25],
+            isAvailable: true,
+            slotMinutes: 60,
+            maxPerSlot: 1,
+          ),
+        );
+        expect(c.template, 'custom');
+        final custom = await repo.list(1, template: 'custom');
+        expect(custom.items.map((x) => x.name), contains('Disc bleed'));
+        expect(custom.items.map((x) => x.id), isNot(contains(s.id)));
+        final edited = await repo.patch(s.id, {
+          'included_activity_ids': [2, 3],
+          'price': 550,
+        });
+        expect(edited.activityIds, [2, 3]);
+        expect(edited.price, 550);
+        await expectApiError(
+          ServiceRepository(vb()).patch(s.id, {'price': 1}),
+          kind: ApiErrorKind.notFound,
+        );
+        // a customer cannot manage services
+        await expectApiError(
+          ServiceRepository(customer()).templates(),
+          kind: ApiErrorKind.forbidden,
+        );
+      },
+    );
+  });
+
   group('service bookings, repair progress, charges, pickup/drop-off', () {
     String? booking, pickup;
     test(

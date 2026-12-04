@@ -208,12 +208,26 @@ class ServiceDetailScreen extends ConsumerWidget {
                     if ((s.description ?? '').isNotEmpty) ...[
                       const SizedBox(height: 16),
                       Text(
-                        'What is included',
+                        'About this service',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 6),
                       Text(s.description!, style: const TextStyle(height: 1.4)),
                     ],
+                    const SizedBox(height: 16),
+                    Text(
+                      s.includedActivities.isEmpty
+                          ? 'What is included'
+                          : 'What is included (${s.includedActivities.length} activities)',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    s.includedActivities.isEmpty
+                        ? Text(
+                            'This provider has not listed specific activities for this service.',
+                            style: TextStyle(color: context.palette.muted),
+                          )
+                        : ActivityList(s.includedActivities),
                     if (p != null) ...[
                       const SizedBox(height: 20),
                       Text(

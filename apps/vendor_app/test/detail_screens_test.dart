@@ -109,7 +109,7 @@ Future<StubAdapter> pump(
   Responder responder,
 ) async {
   final http = StubAdapter(responder);
-  await tester.binding.setSurfaceSize(const Size(420, 1600));
+  await tester.binding.setSurfaceSize(const Size(420, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     ProviderScope(

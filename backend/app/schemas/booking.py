@@ -125,8 +125,18 @@ class BookingSummary(BaseModel):
     created_at: datetime
 
 
+class ServiceSnapshot(BaseModel):
+    """The service as it was when booked (name, description, package, included activities); later edits by the dealer never change it."""
+
+    name: str
+    description: str | None
+    template: str | None
+    included_activities: list[dict[str, Any]]
+
+
 class BookingDetail(BookingSummary):
     service_id: UUID | None
+    service_snapshot: ServiceSnapshot
     service_category: dict[str, Any] | None
     vendor: dict[str, Any] | None
     cycle: dict[str, Any]

@@ -154,8 +154,30 @@ class VendorBooking {
   );
 }
 
+/// The service exactly as it was when the customer booked it (later edits by the dealer never change it).
+class ServiceSnapshot {
+  const ServiceSnapshot({
+    this.description,
+    this.template,
+    this.activities = const [],
+  });
+  final String? description, template;
+  final List<String> activities; // names of the included checklist activities
+  factory ServiceSnapshot.fromJson(dynamic json) {
+    final j = asMap(json);
+    return ServiceSnapshot(
+      description: asStringOrNull(j['description']),
+      template: asStringOrNull(j['template']),
+      activities: asMapList(
+        j['included_activities'],
+      ).map((a) => '${a['name'] ?? ''}').where((n) => n.isNotEmpty).toList(),
+    );
+  }
+}
+
 class BookingDetail {
   const BookingDetail({
+    this.snapshot = const ServiceSnapshot(),
     required this.cycle,
     this.durationMinutes,
     required this.pricing,
@@ -169,6 +191,7 @@ class BookingDetail {
     this.acceptedAt,
     this.completedAt,
   });
+  final ServiceSnapshot snapshot;
   final Map<String, dynamic> cycle;
   final int? durationMinutes;
   final Pricing pricing;
@@ -180,6 +203,7 @@ class BookingDetail {
   final DateTime? acceptedAt, completedAt;
 
   factory BookingDetail.fromJson(Map<String, dynamic> j) => BookingDetail(
+    snapshot: ServiceSnapshot.fromJson(j['service_snapshot']),
     cycle: asMap(j['cycle']),
     durationMinutes: j['estimated_duration_minutes'] == null
         ? null

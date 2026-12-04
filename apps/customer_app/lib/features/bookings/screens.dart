@@ -316,6 +316,41 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                 ],
                 const SizedBox(height: 16),
                 Text(
+                  'What you booked',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 6),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if ((b.serviceDescription ?? '').isNotEmpty)
+                          Text(
+                            b.serviceDescription!,
+                            style: const TextStyle(height: 1.4),
+                          ),
+                        if (b.includedActivities.isEmpty)
+                          Text(
+                            'No specific activities were listed for this service when you booked.',
+                            style: TextStyle(color: context.palette.muted),
+                          )
+                        else ...[
+                          if ((b.serviceDescription ?? '').isNotEmpty)
+                            const SizedBox(height: 8),
+                          Text(
+                            'Included activities (${b.includedActivities.length})',
+                            style: TextStyle(color: context.palette.muted),
+                          ),
+                          ActivityList(b.includedActivities),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
                   'Appointment',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),

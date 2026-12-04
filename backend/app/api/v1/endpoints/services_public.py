@@ -7,14 +7,23 @@ from postgrest import SyncPostgrestClient
 from app.api.v1.responses import E404, E422
 from app.core.dependencies import get_admin_db, get_public_db
 from app.repositories.commerce_config_repository import SettingsStore
+from app.repositories.service_repository import VendorServiceRepository
 from app.schemas.common import Page
-from app.schemas.service import AvailabilityOut, ServiceCategoryDetail, ServiceCategoryOut, ServiceOut
+from app.schemas.service import ActivityOut, AvailabilityOut, ServiceCategoryDetail, ServiceCategoryOut, ServiceOut
 from app.services.service_catalog_service import ServiceCatalogService
 from app.services.service_category_service import ServiceCategoryService
 from app.services.service_settings import KEYS, load_service_settings
 
 categories = APIRouter(prefix="/service-categories", tags=["Service categories"])
 services = APIRouter(tags=["Services"])
+activities = APIRouter(prefix="/service-activities", tags=["Service activities"])
+
+
+@activities.get("", response_model=list[ActivityOut], summary="Service checklist",
+                description="**Public.** The maintenance activities (the workshop job-card checklist) a dealer can include in a service, in checklist order.")
+def list_activities(response: Response, db: SyncPostgrestClient = Depends(get_public_db)):
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return [{"id": a["id"], "name": a["name"]} for a in VendorServiceRepository(db).activities() if a["is_active"]]
 
 
 @categories.get("", response_model=list[ServiceCategoryOut], summary="List service categories",

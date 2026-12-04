@@ -472,6 +472,44 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                Card(
+                  child: ExpansionTile(
+                    key: const ValueKey('service-snapshot'),
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    title: Text(
+                      'Service booked: ${b.serviceName}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      d.snapshot.activities.isEmpty
+                          ? 'No checklist activities listed'
+                          : '${d.snapshot.activities.length} included activities',
+                    ),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    children: [
+                      if ((d.snapshot.description ?? '').isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(d.snapshot.description!),
+                        ),
+                      for (final a in d.snapshot.activities)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.check, size: 16),
+                              const SizedBox(width: 6),
+                              Expanded(child: Text(a)),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 SectionCard(
                   title: 'Appointment',
                   trailing: b.status == 'accepted' || b.status == 'picked_up'

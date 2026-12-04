@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:customer_app/core/api/api_client.dart';
 import 'package:customer_app/core/api/api_exception.dart';
 import 'package:customer_app/core/push/push_controller.dart';
+import 'package:customer_app/core/utils/json.dart';
 import 'package:customer_app/features/addresses/models.dart';
 import 'package:customer_app/features/addresses/repository.dart';
 import 'package:customer_app/features/authentication/repository.dart';
@@ -647,4 +648,91 @@ void main() {
       await api.post('/devices/unregister', body: {'token': tokenA});
     });
   });
+
+  group(
+    'dealer packages: vendor configuration -> customer listing -> booking snapshot',
+    () {
+      test(
+        'a dealer-defined Safety Service with its own price and activities is listed, bookable and snapshotted',
+        () async {
+          final vendor = clientFor(() async => vendorToken);
+          final created = asMap(
+            await vendor.post(
+              '/vendor/services',
+              body: {
+                'service_template': 'safety',
+                'name': 'Safety Service',
+                'description': 'Brakes, tyres and bolts',
+                'price': 650,
+                'estimated_duration_minutes': 60,
+                'included_activity_ids': [1, 5, 11],
+              },
+            ),
+          );
+          final id = created['id'] as String;
+          final s = ServiceRepository(api);
+          final listed = (await s.services(
+            1,
+            limit: 100,
+          )).items.firstWhere((x) => x.id == id);
+          expect(listed.price, 650.0, reason: "the dealer's own price");
+          expect(listed.template, 'safety');
+          expect(listed.provider!.businessName, 'Spoke & Co');
+          expect(listed.provider!.pickupAvailable, isTrue);
+          expect(listed.includedActivities, [
+            'Frame alignment check and visual damage inspection',
+            'Tyre condition and pressure check',
+            'Bolt Torque check',
+          ]);
+          final slot = (await s.availability(
+            id,
+            seed['day'] as String,
+          )).slots.firstWhere((x) => x.available);
+          final booked = await BookingRepository(api).create(
+            BookingRequest(
+              serviceId: id,
+              issue: 'Brakes feel weak and tyres are worn',
+              date: seed['day'] as String,
+              slotStart: slot.start,
+            ),
+          );
+          expect(booked.pricing.estimated, 650.0);
+          expect(booked.includedActivities.length, 3);
+          expect(booked.serviceDescription, 'Brakes, tyres and bolts');
+          // the dealer edits the live service; the customer's booking keeps what was sold
+          await vendor.patch(
+            '/vendor/services/$id',
+            body: {
+              'price': 999,
+              'included_activity_ids': [28],
+              'description': 'Changed',
+            },
+          );
+          final after = await BookingRepository(api).detail(booked.summary.id);
+          expect(after.pricing.estimated, 650.0);
+          expect(after.includedActivities.length, 3);
+          expect(after.serviceDescription, 'Brakes, tyres and bolts');
+          // a disabled service disappears from the customer app
+          await vendor.patch(
+            '/vendor/services/$id',
+            body: {'is_available': false},
+          );
+          final gone = (await s.services(1, limit: 100)).items.map((x) => x.id);
+          expect(gone, isNot(contains(id)));
+        },
+      );
+      test('customers cannot configure services', () async {
+        await expectApiError(
+          api.post(
+            '/vendor/services',
+            body: {
+              'service_template': 'general',
+              'name': 'General Service',
+              'price': 1,
+            },
+          ),
+        );
+      });
+    },
+  );
 }

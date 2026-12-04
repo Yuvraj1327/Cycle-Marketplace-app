@@ -61,8 +61,12 @@ class ServiceItem {
     this.categoryName,
     this.provider,
     required this.slotMinutes,
+    this.template = 'custom',
+    this.includedActivities = const [],
   });
   final String id, name;
+  final String template; // safety | general | overhaul | custom
+  final List<String> includedActivities; // names, in checklist order
   final String? description, categoryName;
   final double price;
   final int? durationMinutes;
@@ -85,6 +89,10 @@ class ServiceItem {
         ? Provider.fromJson(asMap(j['provider']))
         : null,
     slotMinutes: asInt(j['slot_minutes'], 60),
+    template: (j['service_template'] as String?) ?? 'custom',
+    includedActivities: asMapList(
+      j['included_activities'],
+    ).map((a) => '${a['name'] ?? ''}').where((n) => n.isNotEmpty).toList(),
   );
 
   String get durationLabel {

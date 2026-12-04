@@ -166,7 +166,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/orders/:id',
         (s) => OrderDetailScreen(id: s.pathParameters['id']!),
       ),
-      full('/services/new', (_) => const ServiceFormScreen()),
+      full(
+        '/services/new',
+        (s) => ServiceFormScreen(template: s.uri.queryParameters['template']),
+      ),
       full(
         '/services/:id',
         (s) => ServiceEditScreen(id: s.pathParameters['id']!),

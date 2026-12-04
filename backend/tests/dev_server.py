@@ -105,9 +105,12 @@ def seed() -> dict:
     db.rows("notifications").append(db.apply_defaults("notifications", {"user_id": ua, "type": "service_booking", "title": "New booking", "message": "A booking awaits",
                                                                        "related_type": "service_booking", "related_id": str(uuid.uuid4()), "is_read": False, "read_at": None}))
     today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    day = today + timedelta(days=3)
+    while day.weekday() == 6:       # the Vendor App contract tests close Sundays; a Sunday seed date made the booking tests depend on the weekday they ran on
+        day += timedelta(days=1)
     return {**states, "vendor_b_user": ub, "vendor_b_id": vb["id"], "customer": cust, "other": other, "admin": admin, "vendor_user": ua, "vendor_id": va["id"], "service_id": svc["id"], "address_id": addr["id"],
             "category_ids": {k: c["id"] for k, c in cats.items()}, "product_ids": {n: p["id"] for n, p in prods.items()}, "service_category_id": scat[0]["id"],
-            "day": (today + timedelta(days=3)).isoformat(), "coupon": "WELCOME10"}
+            "day": day.isoformat(), "coupon": "WELCOME10"}
 
 
 @app.get("/__dev/tokens", include_in_schema=False)

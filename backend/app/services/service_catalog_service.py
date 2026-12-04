@@ -56,7 +56,8 @@ class ServiceCatalogService:
     def _views(self, rows: list[dict]) -> list[dict]:
         cats = {c["id"]: c for c in self.repo.categories_by_ids(sorted({r["service_category_id"] for r in rows}))}
         vendors = {v["id"]: v for v in self.repo.vendors_public(sorted({r["vendor_id"] for r in rows}))}
-        return [sv.service_public(r, cats, vendors) for r in rows]
+        acts = {a["id"]: a for a in self.repo.activities()}
+        return [sv.service_public(r, cats, vendors, acts) for r in rows]
 
 
 def local_now() -> datetime:

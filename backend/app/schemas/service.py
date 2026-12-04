@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 from app.schemas.category import ImagePath, Slug
 from app.schemas.common import Money, StrictModel
 from app.schemas.product import MoneyIn
+from app.services.service_templates import TemplateKey
 
 DAY_KEYS = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
@@ -59,7 +60,16 @@ def _days(v):
     return v
 
 
+def _activities(v):
+    if v is None:
+        return v
+    if len(set(v)) != len(v):
+        raise ValueError("included_activity_ids must not repeat an activity")
+    return v
+
+
 Name = Annotated[str, StringConstraints(min_length=2, max_length=150)]
+ActivityId = Annotated[int, Field(ge=1, le=500)]
 Desc = Annotated[str, StringConstraints(max_length=2000)]
 Minutes = Annotated[int, Field(ge=1, le=1440)]
 SlotMinutes = Annotated[int, Field(ge=15, le=240, multiple_of=5)]
@@ -69,17 +79,20 @@ Capacity = Annotated[int, Field(ge=1, le=20)]
 class ServiceCreate(StrictModel):
     """The vendor comes from the session. The category must be an existing, active platform category."""
 
-    service_category_id: UUID
+    service_category_id: UUID | None = Field(None, description="Optional: defaults to the existing 'General Servicing' platform category (no new categories are created).")
+    service_template: TemplateKey = Field("custom", description="Which package this is: safety | general | overhaul | custom. A dealer has at most one of each standard package.")
     name: Name
     description: Desc | None = None
     price: MoneyIn
     estimated_duration_minutes: Minutes | None = None
+    included_activity_ids: list[ActivityId] = Field(default_factory=list, description="Ids from GET /service-activities that THIS dealer includes. Nothing is pre-selected.")
     is_available: bool = True
     available_days: list[str] | None = Field(None, description="Weekdays (mon..sun) this service is offered. Null = every day the business is open.")
     slot_minutes: SlotMinutes = 60
     max_bookings_per_slot: Capacity = 1
 
     _d = field_validator("available_days")(_days)
+    _a = field_validator("included_activity_ids")(_activities)
 
 
 class ServiceReplace(ServiceCreate):
@@ -88,6 +101,8 @@ class ServiceReplace(ServiceCreate):
 
 class ServicePatch(StrictModel):
     service_category_id: UUID | None = None
+    service_template: TemplateKey | None = None
+    included_activity_ids: list[ActivityId] | None = None
     name: Name | None = None
     description: Desc | None = None
     price: MoneyIn | None = None
@@ -99,6 +114,7 @@ class ServicePatch(StrictModel):
     max_bookings_per_slot: Capacity | None = None
 
     _d = field_validator("available_days")(_days)
+    _a = field_validator("included_activity_ids")(_activities)
 
 
 class ProviderOut(BaseModel):
@@ -120,6 +136,16 @@ class CategoryRef(BaseModel):
     slug: str
 
 
+class ActivityOut(BaseModel):
+    id: int
+    name: str
+
+
+class ActivityDetailOut(ActivityOut):
+    sort_order: int
+    is_active: bool
+
+
 class ServiceOut(BaseModel):
     id: UUID
     name: str
@@ -131,6 +157,8 @@ class ServiceOut(BaseModel):
     slot_minutes: int
     category: CategoryRef | None
     provider: ProviderOut | None
+    service_template: str = "custom"
+    included_activities: list[ActivityOut] = []
     created_at: datetime
 
 
@@ -147,8 +175,20 @@ class VendorServiceOut(BaseModel):
     available_days: list[str] | None
     slot_minutes: int
     max_bookings_per_slot: int
+    service_template: str = "custom"
+    included_activity_ids: list[int] = []
+    included_activities: list[ActivityOut] = []
     created_at: datetime
     updated_at: datetime
+
+
+class TemplateOut(BaseModel):
+    """A package slot in the vendor's Manage Services screen: the suggestion, plus the vendor's own service for it (null = not offered)."""
+
+    key: str
+    name: str
+    hint: str
+    service: "VendorServiceOut | None" = None
 
 
 class AdminServiceOut(VendorServiceOut):

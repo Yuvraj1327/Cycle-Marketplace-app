@@ -150,7 +150,8 @@ class AdminBookingService:
     def _service_views(self, rows: list[dict]) -> list[dict]:
         cats = {c["id"]: c for c in self.services.categories_by_ids(sorted({r["service_category_id"] for r in rows}))}
         vendors = {v["id"]: v for v in self.bookings.vendor_profiles(sorted({r["vendor_id"] for r in rows}))}
-        return [{**sv.service_owner(r, cats), "vendor_id": r["vendor_id"], "vendor_name": (vendors.get(r["vendor_id"]) or {}).get("business_name"),
+        acts = {a["id"]: a for a in self.services.activities()}
+        return [{**sv.service_owner(r, cats, acts), "vendor_id": r["vendor_id"], "vendor_name": (vendors.get(r["vendor_id"]) or {}).get("business_name"),
                  "vendor_status": (vendors.get(r["vendor_id"]) or {}).get("verification_status")} for r in rows]
 
 

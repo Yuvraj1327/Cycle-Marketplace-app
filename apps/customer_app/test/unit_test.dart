@@ -4,7 +4,9 @@ import 'package:customer_app/core/models/paged.dart';
 import 'package:customer_app/core/paged_controller.dart';
 import 'package:customer_app/core/utils/format.dart';
 import 'package:customer_app/features/authentication/models.dart';
+import 'package:customer_app/features/bookings/models.dart';
 import 'package:customer_app/features/cart/models.dart';
+import 'package:customer_app/features/services/models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -261,6 +263,91 @@ void main() {
   });
 
   group('models', () {
+    test(
+      'ServiceItem reads the dealer\'s package, price and included activities',
+      () {
+        final s = ServiceItem.fromJson({
+          'id': 's1',
+          'name': 'Safety Service',
+          'description': 'A basic check',
+          'price': 650,
+          'is_available': true,
+          'slot_minutes': 60,
+          'service_template': 'safety',
+          'category': {'name': 'General Servicing'},
+          'provider': {
+            'id': 'v1',
+            'business_name': 'Alpha Cycles',
+            'pickup_available': true,
+          },
+          'included_activities': [
+            {'id': 1, 'name': 'Frame alignment check'},
+            {'id': 5, 'name': 'Tyre condition and pressure check'},
+          ],
+        });
+        expect(s.template, 'safety');
+        expect(s.price, 650.0);
+        expect(s.provider!.businessName, 'Alpha Cycles');
+        expect(s.provider!.pickupAvailable, isTrue);
+        expect(s.includedActivities, [
+          'Frame alignment check',
+          'Tyre condition and pressure check',
+        ]);
+        // a service from before packages existed: custom, no activities, still valid
+        final old = ServiceItem.fromJson({
+          'id': 's2',
+          'name': 'Tune-up',
+          'price': 399,
+          'is_available': true,
+        });
+        expect(old.template, 'custom');
+        expect(old.includedActivities, isEmpty);
+      },
+    );
+    test('BookingDetail reads the booking-time service snapshot', () {
+      Map<String, dynamic> booking(Map<String, dynamic>? snap) => {
+        'id': 'b1',
+        'booking_number': 'BKG-1',
+        'status': 'pending',
+        'service_name': 'Safety Service',
+        'preferred': {'date': '2026-01-02', 'slot_start': '10:00'},
+        'confirmed': {},
+        'needs_pickup_dropoff': false,
+        'current_price': 500,
+        'created_at': '2026-01-01T00:00:00Z',
+        'cycle': {},
+        'issue_description': 'Brakes squeal and chain skips',
+        'pricing': {
+          'estimated_price': 500,
+          'additional_charges_total': 0,
+          'current_price': 500,
+          'pickup_charge': 0,
+          'dropoff_charge': 0,
+          'total_estimated': 500,
+          'total_current': 500,
+        },
+        'charges': [],
+        'notes': [],
+        'images': [],
+        'can_cancel': true,
+        'service_snapshot': ?snap,
+      };
+      final d = BookingDetail.fromJson(
+        booking({
+          'name': 'Safety Service',
+          'description': 'A basic check',
+          'template': 'safety',
+          'included_activities': [
+            {'id': 1, 'name': 'Frame alignment check'},
+          ],
+        }),
+      );
+      expect(d.serviceDescription, 'A basic check');
+      expect(d.includedActivities, ['Frame alignment check']);
+      final legacy = BookingDetail.fromJson(booking(null));
+      expect(legacy.includedActivities, isEmpty);
+      expect(legacy.serviceDescription, isNull);
+    });
     test('Me.fromJson reads role/status from backend', () {
       final me = Me.fromJson(meJson());
       expect(me.isCustomer && me.isActive, isTrue);
