@@ -27,18 +27,22 @@ export function ProductsPage() {
     [values.q, values.moderation_status, values.category_id, values.vendor_id, values.condition, values.in_stock, sort, page])
 
   const columns: Column<AdminProduct>[] = [
-    { key: 'img', header: '', render: (p) => (p.primary_image_url ? <img className="thumb" src={p.primary_image_url} alt="" /> : <span className="thumb" aria-hidden="true" />) },
-    { key: 'name', header: 'Product', render: (p) => <><Link to={`/products/${p.id}`} onClick={(e) => e.stopPropagation()}><strong>{p.name}</strong></Link><div className="muted small">{[p.brand, p.model].filter(Boolean).join(' · ') || '—'}</div></> },
-    { key: 'cat', header: 'Category', render: (p) => <>{p.category?.name ?? '—'}<div className="muted small">{KIND_LABELS[p.product_type] ?? humanize(p.product_type)}</div></> },
-    { key: 'vendor', header: 'Vendor', render: (p) => p.vendor?.business_name ?? '—' },
-    { key: 'price', header: 'Price', align: 'right', render: (p) => money(p.price) },
-    { key: 'cond', header: 'Condition', render: (p) => humanize(p.condition) },
-    { key: 'stock', header: 'Stock', render: (p) => <>{p.stock_quantity} <StatusBadge status={p.in_stock ? 'active' : 'inactive'} label={p.in_stock ? 'In stock' : 'Out of stock'} /></> },
-    { key: 'listing', header: 'Listing', render: (p) => <StatusBadge status={p.is_active ? 'active' : 'inactive'} /> },
-    { key: 'appr', header: 'Approval', render: (p) => <StatusBadge status={p.approval_status} /> },
-    { key: 'date', header: 'Created', render: (p) => dateOnly(p.created_at) },
-    { key: 'act', header: 'Actions', align: 'right', render: (p) => (
-      <span className="row-actions" onClick={(e) => e.stopPropagation()}>
+    { key: 'name', header: 'Product', className: 'col-product', render: (p) => (
+      <div className="product-cell">
+        {p.primary_image_url ? <img className="thumb" src={p.primary_image_url} alt="" /> : <span className="thumb" aria-hidden="true" />}
+        <div className="product-text">
+          <Link to={`/products/${p.id}`} onClick={(e) => e.stopPropagation()}><strong>{p.name}</strong></Link>
+          <div className="muted small">{[p.brand, p.model].filter(Boolean).join(' · ') || '—'}</div>
+        </div>
+      </div>) },
+    { key: 'cat', header: 'Category', className: 'col-wide', render: (p) => <>{p.category?.name ?? '—'}<div className="muted small">{KIND_LABELS[p.product_type] ?? humanize(p.product_type)}</div></> },
+    { key: 'vendor', header: 'Vendor', className: 'col-wide', render: (p) => p.vendor?.business_name ?? '—' },
+    { key: 'price', header: 'Price', align: 'right', className: 'col-nowrap', render: (p) => <>{money(p.price)}<div className="muted small">{humanize(p.condition)}</div></> },
+    { key: 'stock', header: 'Stock', className: 'col-nowrap', render: (p) => <div className="stack-sm"><span>{p.stock_quantity}</span><StatusBadge status={p.in_stock ? 'active' : 'inactive'} label={p.in_stock ? 'In stock' : 'Out of stock'} /></div> },
+    { key: 'status', header: 'Status', className: 'col-nowrap', render: (p) => <div className="stack-sm"><StatusBadge status={p.approval_status} /><StatusBadge status={p.is_active ? 'active' : 'inactive'} label={p.is_active ? 'Listed' : 'Inactive'} /></div> },
+    { key: 'date', header: 'Created', className: 'col-nowrap', render: (p) => dateOnly(p.created_at) },
+    { key: 'act', header: 'Actions', align: 'right', className: 'col-actions', render: (p) => (
+      <span className="row-actions stacked" onClick={(e) => e.stopPropagation()}>
         <Button size="sm" onClick={() => nav(`/products/${p.id}`)}>View</Button>
         <ProductActions product={p} size="sm" onChanged={list.reload} />
       </span>) },

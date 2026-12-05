@@ -238,7 +238,9 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em;
 .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--c-muted); }
 .search input { padding-left: 34px; }
 .filter { display: flex; flex-direction: column; gap: 3px; font-size: 0.75rem; color: var(--c-muted); font-weight: 600; }
-.filter select { min-width: 140px; }
+.filter select { min-width: 0; }
+.toolbar .filter { flex: 0 1 152px; min-width: 112px; }
+.toolbar .search { min-width: 220px; }
 .filter input { font: inherit; font-weight: 400; padding: 9px 12px; border: 1px solid var(--c-input-line); border-radius: 9px; background: var(--c-input-bg); color: var(--c-ink); }
 .table-wrap { overflow-x: auto; border: 1px solid var(--c-line); border-radius: 10px; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -252,6 +254,19 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em;
 .table tbody.dim { opacity: 0.55; }
 .table-state { text-align: center; padding: 28px 12px !important; }
 .row-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+/* products table: image + name share one cell, text columns keep a readable width, badges stack instead of widening the table */
+.table .col-product { min-width: 230px; }
+.table .col-wide { min-width: 120px; }
+.table .col-nowrap { white-space: nowrap; }
+.table .col-actions { width: 1%; white-space: nowrap; }
+.product-cell { display: flex; align-items: center; gap: 12px; }
+.product-text { min-width: 0; }
+.product-text strong { overflow-wrap: anywhere; }
+.stack-sm { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+/* two tidy columns of equal-width buttons rather than a ragged wrap; the inner group (ProductActions) flattens into the same grid */
+.row-actions.stacked { display: grid; grid-template-columns: repeat(2, minmax(92px, 1fr)); gap: 6px; justify-content: end; }
+.row-actions.stacked > .row-actions { display: contents; }
+.row-actions.stacked .btn { width: 100%; }
 .row-end { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
 .pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
 .pagination-btns { display: flex; gap: 10px; align-items: center; }
