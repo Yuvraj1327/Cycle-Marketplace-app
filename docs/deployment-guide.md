@@ -99,7 +99,7 @@ keyAlias=<alias>
 keyPassword=<password>
 ```
 
-With that file present the release build is signed with it. **Without it the release build is signed with the debug key — fine for local testing, rejected by Google Play.** Consider Play App Signing for the final key.
+With that file present the release build is signed with it. **Without it (or with missing values / a missing keystore) the release build fails — it never falls back to the debug key.** Debug builds are unaffected. Consider Play App Signing for the final key.
 
 ```bash
 cd apps/customer_app    # and again in apps/vendor_app
