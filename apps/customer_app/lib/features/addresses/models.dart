@@ -15,6 +15,8 @@ class Address {
     required this.postalCode,
     required this.country,
     required this.isDefault,
+    this.latitude,
+    this.longitude,
   });
   final String id,
       addressType,
@@ -27,6 +29,10 @@ class Address {
       country;
   final String? label, line2, landmark;
   final bool isDefault;
+
+  /// Map position the customer chose to share with the seller (both or neither).
+  final double? latitude, longitude;
+  bool get hasCoordinates => latitude != null && longitude != null;
 
   factory Address.fromJson(Map<String, dynamic> j) => Address(
     id: j['id'] as String,
@@ -42,6 +48,8 @@ class Address {
     postalCode: j['postal_code'] as String,
     country: (j['country'] as String?) ?? 'India',
     isDefault: j['is_default'] == true,
+    latitude: (j['latitude'] as num?)?.toDouble(),
+    longitude: (j['longitude'] as num?)?.toDouble(),
   );
 
   String get oneLine => [
@@ -70,8 +78,13 @@ class AddressInput {
     required this.postalCode,
     this.country = 'India',
     this.makeDefault = false,
+    this.latitude,
+    this.longitude,
   });
   final String? label, line2, landmark;
+
+  /// Both or neither. Create omits them when null; edit sends explicit nulls so an address stops sharing its position.
+  final double? latitude, longitude;
   final String addressType,
       recipientName,
       phone,
@@ -95,5 +108,12 @@ class AddressInput {
     'postal_code': postalCode,
     'country': country,
     if (forCreate) 'is_default': makeDefault,
+    if (latitude != null && longitude != null) ...{
+      'latitude': latitude,
+      'longitude': longitude,
+    } else if (!forCreate) ...{
+      'latitude': null,
+      'longitude': null,
+    },
   };
 }

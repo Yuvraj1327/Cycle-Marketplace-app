@@ -16,10 +16,16 @@ import '../features/wishlist/repository.dart';
 import 'api/api_client.dart';
 import 'auth/auth_service.dart';
 import 'auth/auth_controller.dart';
+import 'location/location_service.dart';
 
 /// Overridden in `main()` with the Supabase implementations (and with fakes in tests).
 final authServiceProvider = Provider<AuthService>(
   (ref) => throw UnimplementedError('authServiceProvider must be overridden'),
+);
+
+/// Overridden in tests; the real one uses the phone's GPS + on-device geocoder.
+final locationServiceProvider = Provider<LocationService>(
+  (ref) => const DeviceLocationService(),
 );
 final imageStorageProvider = Provider<ImageStorage>(
   (ref) => throw UnimplementedError('imageStorageProvider must be overridden'),

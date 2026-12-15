@@ -141,7 +141,10 @@ class CheckoutService:
         if row["address_type"] not in ("delivery", "both"):
             raise unprocessable("invalid_address", "That address is saved for pickup only; choose a delivery address.")
         keys = ("recipient_name", "phone", "address_line1", "address_line2", "landmark", "city", "state", "postal_code", "country")
-        return {k: row.get(k) for k in keys}
+        snapshot = {k: row.get(k) for k in keys}
+        if row.get("latitude") is not None and row.get("longitude") is not None:       # GPS point only if the customer saved one with this address
+            snapshot.update(latitude=float(row["latitude"]), longitude=float(row["longitude"]))
+        return snapshot
 
     def _select_lines(self, user: CurrentUser, body: CheckoutRequest, cfg: CheckoutSettings) -> list[dict]:
         cart = self.carts.find_for_user(user.id)

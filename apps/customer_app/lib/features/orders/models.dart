@@ -10,9 +10,10 @@ class OrderItem {
     required this.unitPrice,
     required this.quantity,
     required this.lineTotal,
+    this.productId,
   });
   final String id, name;
-  final String? brand, model, imageUrl;
+  final String? brand, model, imageUrl, productId;
   final double unitPrice, lineTotal;
   final int quantity;
   factory OrderItem.fromJson(Map<String, dynamic> j) => OrderItem(
@@ -24,6 +25,7 @@ class OrderItem {
     unitPrice: asDouble(j['unit_price']),
     quantity: asInt(j['quantity']),
     lineTotal: asDouble(j['line_total']),
+    productId: asStringOrNull(j['product_id']),
   );
 }
 

@@ -18,7 +18,7 @@ A signup that requests `role=admin` (or anything other than `vendor`) becomes `c
 | Table | Purpose / key columns |
 |---|---|
 | `profiles` | 1:1 with `auth.users` (created by trigger). `full_name, email, phone, role, status(active/inactive/restricted), avatar_path` |
-| `user_addresses` | Many per user. `address_type(delivery/pickup/both)`, address fields, `is_default` (one default per user, partial unique index) |
+| `user_addresses` | Many per user. `address_type(delivery/pickup/both)`, address fields, `is_default` (one default per user, partial unique index), optional `latitude/longitude numeric(9,6)` (both or neither, range-checked; set only when the customer chose to share a map location) |
 | `vendor_profiles` | One per vendor user. `business_name, business_types[], address, contact, operating_hours jsonb, shop_image_paths[], service_area_postal_codes[], service_radius_km, pickup_available`, review fields `verification_status(pending/approved/rejected/suspended), reviewed_by, reviewed_at, review_notes, rejection_reason`. View `vendor_public_profiles` exposes only safe columns of approved vendors |
 
 ### B. Marketplace
@@ -35,7 +35,7 @@ Public visibility = `is_active AND approval_status='approved' AND vendor approve
 ### C. Orders and payments
 | Table | Purpose |
 |---|---|
-| `orders` | Customer checkout record: `order_number, customer_id, status(pending/confirmed/completed/cancelled), payment_method(online/cod), delivery_address jsonb (snapshot), subtotal, delivery_charge, discount_amount, total_amount, coupon snapshot`. CHECK `total = subtotal + delivery - discount` |
+| `orders` | Customer checkout record: `order_number, customer_id, status(pending/confirmed/completed/cancelled), payment_method(online/cod), delivery_address jsonb (snapshot incl. recipient, phone, PIN and the shared coordinates; immutable after insert by trigger), subtotal, delivery_charge, discount_amount, total_amount, coupon snapshot`. CHECK `total = subtotal + delivery - discount` |
 | `vendor_orders` | One per (order, vendor): fulfilment unit. `status(pending/accepted/rejected/preparing/ready_for_dispatch/out_for_delivery/delivered/cancelled)`, own money split, `commission_rule_id/commission_amount` snapshot |
 | `order_items` | Snapshot of product name/brand/model/price/qty under a vendor_order; `line_total = unit_price*quantity` |
 | `order_status_history` | Auto-written by triggers on orders / vendor_orders |

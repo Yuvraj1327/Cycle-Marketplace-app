@@ -470,7 +470,7 @@ class FakeDB:
         if table == "user_addresses":
             row.setdefault("is_default", False)
             row.setdefault("country", "India")
-            for k in ("label", "address_line2", "landmark"):
+            for k in ("label", "address_line2", "landmark", "latitude", "longitude"):
                 row.setdefault(k, None)
         if table == "vendor_profiles":
             row["verification_status"] = "pending"  # DB default + guard trigger

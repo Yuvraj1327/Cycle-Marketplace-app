@@ -2,6 +2,9 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Android 13+: asked at runtime (firebase_messaging) after sign-in; declining only turns system pushes off, in-app notifications keep working -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- "Use Current Location" on the Add Address screen: foreground only, asked when the button is tapped. No background location. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="My Cycle Clinic"
         android:name="${applicationName}"

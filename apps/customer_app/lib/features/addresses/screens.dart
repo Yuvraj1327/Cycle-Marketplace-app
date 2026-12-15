@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../core/location/location_service.dart';
+import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import 'models.dart';
 import 'providers.dart';
@@ -203,8 +205,18 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       _city = TextEditingController(),
       _state = TextEditingController(),
       _postal = TextEditingController();
+  final _line1Focus = FocusNode();
   String _type = 'both';
   bool _default = false, _busy = false, _loaded = false;
+  _Detect _detect = _Detect.idle;
+  LocationFailure? _failure;
+  List<String> _missing = const [];
+
+  /// GPS position the form may share with the seller. It describes the address as it was when detected, so it is dropped if the city or PIN is
+  /// edited afterwards, and only sent while [_share] is on.
+  double? _lat, _lng;
+  bool _share = false;
+  String _baseCity = '', _basePin = '';
 
   @override
   void dispose() {
@@ -221,7 +233,116 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
     ]) {
       c.dispose();
     }
+    _line1Focus.dispose();
     super.dispose();
+  }
+
+  /// "Use Current Location": GPS + on-device reverse geocoding, requested only now (never at screen open). Fields the user already filled are
+  /// never overwritten without asking.
+  Future<void> _useCurrentLocation() async {
+    if (_detect == _Detect.detecting) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _detect = _Detect.detecting;
+      _failure = null;
+    });
+    final DetectedAddress found;
+    try {
+      found = await ref.read(locationServiceProvider).detectAddress();
+    } on LocationFailure catch (e) {
+      if (mounted) {
+        setState(() {
+          _detect = _Detect.failed;
+          _failure = e;
+        });
+      }
+      return;
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _detect = _Detect.failed;
+          _failure = const LocationFailure(LocationProblem.lookupFailed);
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    final fields = {
+      _line1: found.line1,
+      _line2: found.line2,
+      _city: found.city,
+      _state: found.state,
+      _postal: found.postalCode,
+    };
+    final conflicts = fields.entries.any(
+      (e) =>
+          e.value.isNotEmpty &&
+          e.key.text.trim().isNotEmpty &&
+          e.key.text.trim() != e.value,
+    );
+    var replace = false;
+    if (conflicts) {
+      setState(
+        () => _detect = _Detect.idle,
+      ); // stop the spinner behind the question
+      final choice = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Replace the address you entered?'),
+          content: const Text(
+            'Some address fields already have text. Replace them with your current location, or only fill the empty ones?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Fill empty only'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Replace'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (choice == null) return; // cancelled: nothing changed
+      replace = choice;
+    }
+    final filledEmptyOnly = conflicts && !replace;
+    for (final e in fields.entries) {
+      if (e.value.isEmpty) continue;
+      if (e.key.text.trim().isEmpty || replace) e.key.text = e.value;
+    }
+    setState(() {
+      // The position only matches the address when the detected address was used as is: after "Fill empty only" the form is a mix of what the
+      // customer typed and what was detected, so no position is attached.
+      final usable =
+          !filledEmptyOnly && found.latitude != null && found.longitude != null;
+      _lat = usable ? found.latitude : null;
+      _lng = usable ? found.longitude : null;
+      _share = usable;
+      _baseCity = _city.text.trim();
+      _basePin = _postal.text.trim();
+      _detect = _Detect.done;
+      _missing = [
+        if (_line1.text.trim().isEmpty) 'House / street',
+        if (_city.text.trim().isEmpty) 'City',
+        if (_state.text.trim().isEmpty) 'State',
+        if (_postal.text.trim().isEmpty) 'PIN code',
+      ];
+    });
+  }
+
+  void _enterManually() {
+    setState(() {
+      _detect = _Detect.idle;
+      _failure = null;
+    });
+    _line1Focus.requestFocus();
   }
 
   void _prefill(Address a) {
@@ -237,7 +358,20 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
     _postal.text = a.postalCode;
     _type = a.addressType;
     _default = a.isDefault;
+    _lat = a.latitude;
+    _lng = a.longitude;
+    _share = a.hasCoordinates;
+    _baseCity = a.city;
+    _basePin = a.postalCode;
   }
+
+  /// The position that goes to the server: only while sharing is on and the address still is the one the position was taken for.
+  bool get _sendPosition =>
+      _share &&
+      _lat != null &&
+      _lng != null &&
+      _city.text.trim().toLowerCase() == _baseCity.toLowerCase() &&
+      _postal.text.trim() == _basePin;
 
   Future<void> _save() async {
     if (_busy || !_form.currentState!.validate()) return;
@@ -254,6 +388,8 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       state: _state.text.trim(),
       postalCode: _postal.text.trim(),
       makeDefault: _default,
+      latitude: _sendPosition ? _lat : null,
+      longitude: _sendPosition ? _lng : null,
     );
     try {
       final n = ref.read(addressesProvider.notifier);
@@ -289,6 +425,20 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
+            if (widget.addressId == null) ...[
+              _LocationCard(
+                state: _detect,
+                failure: _failure,
+                missing: _missing,
+                onDetect: _useCurrentLocation,
+                onManual: _enterManually,
+                onOpenAppSettings: () =>
+                    ref.read(locationServiceProvider).openAppSettings(),
+                onOpenLocationSettings: () =>
+                    ref.read(locationServiceProvider).openLocationSettings(),
+              ),
+              const SizedBox(height: 16),
+            ],
             TextFormField(
               controller: _label,
               decoration: const InputDecoration(
@@ -322,6 +472,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _line1,
+              focusNode: _line1Focus,
               decoration: const InputDecoration(
                 labelText: 'House / street',
                 prefixIcon: Icon(Icons.home_outlined),
@@ -399,6 +550,41 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
               value: _default,
               onChanged: (v) => setState(() => _default = v),
             ),
+            if (_lat != null && _lng != null)
+              ListenableBuilder(
+                listenable: Listenable.merge([_city, _postal]),
+                builder: (context, _) {
+                  final stillMatches =
+                      _city.text.trim().toLowerCase() ==
+                          _baseCity.toLowerCase() &&
+                      _postal.text.trim() == _basePin;
+                  return stillMatches
+                      ? SwitchListTile(
+                          key: const Key('share-location'),
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(Icons.location_on_outlined),
+                          title: const Text(
+                            'Share my map location for delivery',
+                          ),
+                          subtitle: const Text(
+                            'Only the seller delivering your order can see it, and only for that order. Turn off to share just the written address.',
+                          ),
+                          value: _share,
+                          onChanged: (v) => setState(() => _share = v),
+                        )
+                      : Padding(
+                          key: const Key('location-dropped'),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            'The map location is not saved because the city or PIN code changed. Use Current Location again to share it.',
+                            style: TextStyle(
+                              color: context.palette.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        );
+                },
+              ),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: _busy ? null : _save,
@@ -418,4 +604,131 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       ),
     );
   }
+}
+
+enum _Detect { idle, detecting, done, failed }
+
+/// The prominent "Use Current Location" button + its loading / success / error states (with retry and manual-entry fallback).
+class _LocationCard extends StatelessWidget {
+  const _LocationCard({
+    required this.state,
+    required this.failure,
+    required this.missing,
+    required this.onDetect,
+    required this.onManual,
+    required this.onOpenAppSettings,
+    required this.onOpenLocationSettings,
+  });
+  final _Detect state;
+  final LocationFailure? failure;
+  final List<String> missing;
+  final VoidCallback onDetect,
+      onManual,
+      onOpenAppSettings,
+      onOpenLocationSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final detecting = state == _Detect.detecting;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.tonalIcon(
+          onPressed: detecting ? null : onDetect,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          icon: detecting
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                )
+              : const Icon(Icons.my_location),
+          label: Text(
+            detecting ? 'Detecting your location…' : 'Use Current Location',
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Fills in the address from your GPS. You can edit everything before saving.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: p.muted, fontSize: 12),
+        ),
+        if (state == _Detect.done)
+          _Banner(
+            icon: Icons.check_circle_outline,
+            color: AppColors.success,
+            message: missing.isEmpty
+                ? 'Location detected. Please check the details below.'
+                : 'Location detected, but we could not find: ${missing.join(', ')}. Please fill ${missing.length == 1 ? 'it' : 'them'} in.',
+          ),
+        if (state == _Detect.failed && failure != null)
+          _Banner(
+            icon: Icons.location_off_outlined,
+            color: AppColors.danger,
+            message: failure!.message,
+            actions: [
+              if (failure!.problem == LocationProblem.deniedForever)
+                TextButton(
+                  onPressed: onOpenAppSettings,
+                  child: const Text('Open settings'),
+                ),
+              if (failure!.problem == LocationProblem.servicesOff)
+                TextButton(
+                  onPressed: onOpenLocationSettings,
+                  child: const Text('Turn on location'),
+                ),
+              FilledButton.tonal(
+                onPressed: onDetect,
+                child: const Text('Retry'),
+              ),
+              TextButton(
+                onPressed: onManual,
+                child: const Text('Enter manually'),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({
+    required this.icon,
+    required this.color,
+    required this.message,
+    this.actions = const [],
+  });
+  final IconData icon;
+  final Color color;
+  final String message;
+  final List<Widget> actions;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 12),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: .08),
+      border: Border.all(color: color.withValues(alpha: .35)),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        if (actions.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 4, children: actions),
+        ],
+      ],
+    ),
+  );
 }

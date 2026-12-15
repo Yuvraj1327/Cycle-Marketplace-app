@@ -13,6 +13,7 @@ import '../features/services/repository.dart';
 import 'api/api_client.dart';
 import 'auth/auth_controller.dart';
 import 'auth/auth_service.dart';
+import 'external_launcher.dart';
 
 /// Overridden in `main()` with the Supabase implementations (and with fakes in tests).
 final authServiceProvider = Provider<AuthService>(
@@ -70,6 +71,11 @@ final earningsRepositoryProvider = Provider(
 );
 final notificationRepositoryProvider = Provider(
   (ref) => NotificationRepository(ref.watch(apiClientProvider)),
+);
+
+/// Opens the dialer / maps app / browser (replaced by a fake in tests).
+final externalLauncherProvider = Provider<ExternalLauncher>(
+  (ref) => const UrlLauncherExternal(),
 );
 
 /// Bumped after actions that change server-side lists so open list screens and the dashboard reload.

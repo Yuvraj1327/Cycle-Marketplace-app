@@ -27,7 +27,7 @@ class AddressService:
         return row
 
     def update(self, user: CurrentUser, address_id: UUID, data: AddressUpdate) -> Row:
-        values = changes(data, nullable={"label", "address_line2", "landmark"})
+        values = changes(data, nullable={"label", "address_line2", "landmark", "latitude", "longitude"})
         current = self.repo.get_for_user(str(address_id), user.id)
         if "postal_code" in values or "country" in values:
             try:

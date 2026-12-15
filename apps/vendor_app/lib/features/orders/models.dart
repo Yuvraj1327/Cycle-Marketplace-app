@@ -133,6 +133,9 @@ class VendorOrderDetail {
     '${address['state'] ?? ''} ${address['postal_code'] ?? ''}'.trim(),
   ].where((e) => e != null && '$e'.trim().isNotEmpty).join(', ');
 
+  /// The delivery address snapshot taken when the order was placed, in display-ready form.
+  DeliveryDetails get delivery => DeliveryDetails.fromMap(address);
+
   factory VendorOrderDetail.fromJson(Map<String, dynamic> j) =>
       VendorOrderDetail(
         deliveryCharge: asDouble(j['delivery_charge']),
@@ -147,6 +150,91 @@ class VendorOrderDetail {
         deliveredAt: asDate(j['delivered_at']),
         items: asMapList(j['items']).map(OrderItem.fromJson).toList(),
       );
+}
+
+/// Where to deliver: the customer's address as it was when the order was placed (never the live saved address).
+class DeliveryDetails {
+  const DeliveryDetails({
+    this.recipient = '',
+    this.phone = '',
+    this.line1 = '',
+    this.line2 = '',
+    this.landmark = '',
+    this.city = '',
+    this.state = '',
+    this.postalCode = '',
+    this.latitude,
+    this.longitude,
+    this.redacted = false,
+  });
+  final String recipient,
+      phone,
+      line1,
+      line2,
+      landmark,
+      city,
+      state,
+      postalCode;
+
+  /// Set only when the customer chose to share a map location with the seller.
+  final double? latitude, longitude;
+
+  /// The server withholds the customer's details once the seller no longer handles the order (rejected / cancelled).
+  final bool redacted;
+
+  bool get hasCoordinates =>
+      latitude != null &&
+      longitude != null &&
+      latitude! >= -90 &&
+      latitude! <= 90 &&
+      longitude! >= -180 &&
+      longitude! <= 180;
+
+  String get coordinatesText => hasCoordinates
+      ? '${latitude!.toStringAsFixed(6)}, ${longitude!.toStringAsFixed(6)}'
+      : '';
+
+  String get addressText => [
+    line1,
+    line2,
+    landmark,
+    city,
+    '$state $postalCode'.trim(),
+  ].where((e) => e.trim().isNotEmpty).join(', ');
+
+  factory DeliveryDetails.fromMap(Map<String, dynamic> m) {
+    String t(String k) => (m[k] ?? '').toString().trim();
+    double? n(String k) {
+      final v = m[k];
+      if (v is num) return v.toDouble();
+      return v is String ? double.tryParse(v) : null;
+    }
+
+    return DeliveryDetails(
+      recipient: t('recipient_name'),
+      phone: t('phone'),
+      line1: t('address_line1'),
+      line2: t('address_line2'),
+      landmark: t('landmark'),
+      city: t('city'),
+      state: t('state'),
+      postalCode: t('postal_code'),
+      latitude: n('latitude'),
+      longitude: n('longitude'),
+      redacted: m['redacted'] == true,
+    );
+  }
+
+  /// Opens in the phone's maps app (or the browser). A plain link: no Google Maps API or key involved.
+  Uri get mapsUri => Uri.https('www.google.com', '/maps/search/', {
+    'api': '1',
+    'query': hasCoordinates ? '$latitude,$longitude' : addressText,
+  });
+
+  Uri? get telUri {
+    final p = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    return p.isEmpty ? null : Uri(scheme: 'tel', path: p);
+  }
 }
 
 class TimelineEvent {

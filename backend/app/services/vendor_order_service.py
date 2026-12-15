@@ -81,7 +81,10 @@ class VendorOrderService:
     def _detail(self, vo: Row) -> dict:
         parent = self.orders.find(vo["order_id"])
         items = self.orders.items_for_vendor_orders([vo["id"]])
-        address = parent["delivery_address"]       # fulfilment details only: name, phone, address (no e-mail, no account data)
+        address = parent["delivery_address"]       # fulfilment details only: name, phone, address, GPS point (no e-mail, no account data)
+        if vo["status"] in ("rejected", "cancelled"):
+            # the seller no longer handles this order: no name, phone, street or GPS point (privacy); city/state stay for the order history
+            address = {"redacted": True, "city": address.get("city"), "state": address.get("state")}
         commission = q2(vo["commission_amount"]) if vo.get("commission_amount") is not None else ZERO
         return {**self._list_item(vo, parent, items), "delivery_charge": vo["delivery_charge"], "discount_amount": vo["discount_amount"],
                 "net_payable": q2(vo["subtotal"]) - commission, "delivery_address": address, "customer_note": parent.get("customer_note"),

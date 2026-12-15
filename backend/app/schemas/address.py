@@ -4,12 +4,19 @@ from enum import Enum
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, StringConstraints, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.schemas.common import StrictModel
 from app.schemas.profile import Phone
 
 Text = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+Latitude = Annotated[float, Field(ge=-90, le=90)]
+Longitude = Annotated[float, Field(ge=-180, le=180)]
+
+
+def _check_pair(latitude: float | None, longitude: float | None) -> None:
+    if (latitude is None) != (longitude is None):
+        raise ValueError("latitude and longitude must be sent together")
 
 
 class AddressType(str, Enum):
@@ -39,10 +46,14 @@ class AddressCreate(StrictModel):
     postal_code: str
     country: Annotated[str, StringConstraints(min_length=2, max_length=100)] = "India"
     is_default: bool = False
+    # Optional GPS point of the address. Only sent when the customer used "Use Current Location" and chose to share it with the seller.
+    latitude: Latitude | None = None
+    longitude: Longitude | None = None
 
     @model_validator(mode="after")
     def _postal(self):
         _check_postal(self.country, self.postal_code)
+        _check_pair(self.latitude, self.longitude)
         return self
 
 
@@ -60,6 +71,16 @@ class AddressUpdate(StrictModel):
     state: Annotated[str, StringConstraints(min_length=1, max_length=100)] | None = None
     postal_code: str | None = None
     country: Annotated[str, StringConstraints(min_length=2, max_length=100)] | None = None
+    latitude: Latitude | None = None      # send both as null to remove the saved map location
+    longitude: Longitude | None = None
+
+    @model_validator(mode="after")
+    def _pair(self):
+        sent = self.model_fields_set & {"latitude", "longitude"}
+        if sent and sent != {"latitude", "longitude"}:
+            raise ValueError("latitude and longitude must be sent together")
+        _check_pair(self.latitude, self.longitude)
+        return self
 
 
 class AddressResponse(BaseModel):
@@ -76,5 +97,7 @@ class AddressResponse(BaseModel):
     postal_code: str
     country: str
     is_default: bool
+    latitude: float | None = None
+    longitude: float | None = None
     created_at: datetime
     updated_at: datetime
