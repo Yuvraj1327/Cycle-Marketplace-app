@@ -83,4 +83,13 @@ abstract class ImageStorage {
     required String extension,
     required String contentType,
   });
+
+  /// Review photos go to the PUBLIC `review-images` bucket. Returns the path `<userId>/<orderItemId>/<file>`.
+  Future<String> uploadReviewImage({
+    required String userId,
+    required String orderItemId,
+    required List<int> bytes,
+    required String extension,
+    required String contentType,
+  });
 }

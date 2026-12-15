@@ -9,6 +9,7 @@ No image is ever stored in PostgreSQL: the database holds only the **object path
 | `product-images` | yes (catalogue photos) | an **approved** vendor, own folder only | `<vendor_user_id>/<product_id>/<random>.<ext>` | Vendor app uploads; Customer app + admin console display |
 | `shop-images` | yes (shop front) | any **vendor-role** account (needed during registration, before approval), own folder only | `<vendor_user_id>/<random>.<ext>` | Vendor app uploads; admin vendor review + customer provider cards display |
 | `service-images` | **no** (private) | **customer accounts only**, own folder only | `<customer_id>/<booking_id>/<random>.<ext>` | Customer app uploads cycle photos; shown through short-lived **signed URLs** |
+| `review-images` | yes (review photos) | **customer accounts only**, own folder only (migration 24) | `<customer_id>/<order_item_id>/<random>.<ext>` | Customer app uploads up to 2 photos per review straight to Storage; the backend re-checks the path, type and size before saving it on `product_reviews.image_paths` |
 | `banners` | yes | **admins only** | `banners/<uuid>.<ext>`, `categories/<uuid>.<ext>`, `service-categories/<uuid>.<ext>` | Admin console uploads; Customer app displays banners and category images |
 | `avatars` | **no** (private) | the owner, own folder only (+ admin read) | `<user_id>/<name>.<ext>` | Uploaded by the customer app, vendor app and admin web (Account settings); the path is saved with `PUT /profiles/me` and shown through a short-lived signed URL |
 

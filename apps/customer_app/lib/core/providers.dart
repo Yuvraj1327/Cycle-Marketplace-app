@@ -9,6 +9,7 @@ import '../features/checkout/repository.dart';
 import '../features/notifications/repository.dart';
 import '../features/orders/repository.dart';
 import '../features/products/repository.dart';
+import '../features/reviews/repository.dart';
 import '../features/services/repository.dart';
 import '../features/support/repository.dart';
 import '../features/wishlist/repository.dart';
@@ -47,6 +48,9 @@ final addressRepositoryProvider = Provider(
 );
 final catalogRepositoryProvider = Provider(
   (ref) => CatalogRepository(ref.watch(apiClientProvider)),
+);
+final reviewRepositoryProvider = Provider(
+  (ref) => ReviewRepository(ref.watch(apiClientProvider)),
 );
 final cartRepositoryProvider = Provider(
   (ref) => CartRepository(ref.watch(apiClientProvider)),

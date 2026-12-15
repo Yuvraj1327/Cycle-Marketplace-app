@@ -553,7 +553,7 @@ def test_storage_buckets_are_configured_and_every_policy_enforces_ownership(svc_
     booking = q("select id from public.service_bookings")
     assert q("select string_agg(id || ':' || public || ':' || file_size_limit || ':' || array_to_string(allowed_mime_types, '|'), ';' order by id) from storage.buckets") == (
         "avatars:false:5242880:image/jpeg|image/png|image/webp;banners:true:5242880:image/jpeg|image/png|image/webp;product-images:true:5242880:image/jpeg|image/png|image/webp;"
-        "service-images:false:5242880:image/jpeg|image/png|image/webp;shop-images:true:5242880:image/jpeg|image/png|image/webp")
+        "review-images:true:5242880:image/jpeg|image/png|image/webp;service-images:false:5242880:image/jpeg|image/png|image/webp;shop-images:true:5242880:image/jpeg|image/png|image/webp")
 
     def run(who, sql):
         role = "anon" if who is None else "authenticated"
@@ -573,6 +573,12 @@ def test_storage_buckets_are_configured_and_every_policy_enforces_ownership(svc_
     assert not put(c1, "product-images", f"{c1}/p1/a.jpg"), "customers cannot upload product images"
     assert not put(None, "product-images", "anon/a.jpg")
     assert see(None, "product-images") == 1 and see(c1, "product-images") == 1, "public read for everyone"
+    # review images (migration 24): public read, a customer writes only into their own folder
+    assert put(c1, "review-images", f"{c1}/item1/a.jpg")
+    assert not put(c1, "review-images", f"{c2}/item1/a.jpg"), "another customer's folder"
+    assert not put(VENDOR_USER, "review-images", f"{VENDOR_USER}/item1/a.jpg"), "only customers upload review photos"
+    assert not put(None, "review-images", "anon/a.jpg")
+    assert see(None, "review-images") == 1 and see(c2, "review-images") == 1, "review photos are public"
     # shop images: any vendor-role account (even before approval) writes to its own folder; customers cannot
     assert put(VENDOR_USER, "shop-images", f"{VENDOR_USER}/shop.jpg") and not put(c1, "shop-images", f"{c1}/shop.jpg") and see(None, "shop-images") == 1
     # banners: admin writes, everyone reads

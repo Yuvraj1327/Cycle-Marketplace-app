@@ -274,4 +274,32 @@ class SupabaseImageStorage implements ImageStorage {
     }
     return path;
   }
+
+  @override
+  Future<String> uploadReviewImage({
+    required String userId,
+    required String orderItemId,
+    required List<int> bytes,
+    required String extension,
+    required String contentType,
+  }) async {
+    final rnd = Random.secure();
+    final name = List.generate(
+      8,
+      (_) => rnd.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    final path = '$userId/$orderItemId/$name.$extension';
+    try {
+      await _client.storage
+          .from('review-images')
+          .uploadBinary(
+            path,
+            Uint8List.fromList(bytes),
+            fileOptions: sb.FileOptions(contentType: contentType),
+          );
+    } on sb.StorageException catch (e) {
+      throw AuthFailure(e.message);
+    }
+    return path;
+  }
 }

@@ -15,6 +15,8 @@ import '../features/onboarding/onboarding_screen.dart';
 import '../features/onboarding/onboarding_store.dart';
 import '../features/orders/screens.dart';
 import '../features/products/screens.dart';
+import '../features/reviews/models.dart';
+import '../features/reviews/write_review_screen.dart';
 import '../features/profile/screens.dart';
 import '../features/services/screens.dart';
 import '../features/settings/screens.dart';
@@ -134,6 +136,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           productType: s.uri.queryParameters['type'],
           condition: s.uri.queryParameters['condition'],
         ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/review',
+        redirect: (_, s) => s.extra is ReviewTarget ? null : '/orders',
+        builder: (_, s) => WriteReviewScreen(target: s.extra! as ReviewTarget),
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,

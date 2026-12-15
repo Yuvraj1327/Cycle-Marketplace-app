@@ -234,6 +234,10 @@ class _Rpc:
                 raise _pg_error("23514", "unknown product or insufficient stock")
             row["stock_quantity"] += self.params["p_delta"]
             return FakeResult(row["stock_quantity"])
+        if self.fn == "product_review_stats":                       # python twin of the SQL function (real one: tests/test_reviews_sql.py)
+            ratings = [r["rating"] for r in self.db.rows("product_reviews") if r["product_id"] == self.params["p_product_id"] and r["is_published"]]
+            avg = round(sum(ratings) / len(ratings), 2) if ratings else 0
+            return FakeResult([{"review_count": len(ratings), "average_rating": avg, **{f"rating_{n}": ratings.count(n) for n in range(1, 6)}}])
         return FakeResult(self.db.sql.call(self.fn, self.params, self.actor))
 
 
@@ -320,6 +324,9 @@ class FakeDB:
         if table == "product_images":
             prod = next((p for p in self.rows("products") if p["id"] == row["product_id"]), None)
             return bool(prod and self.visible("products", prod, actor))
+        if table == "product_reviews":
+            prod = next((p for p in self.rows("products") if p["id"] == row["product_id"]), None)
+            return bool(row["is_published"] and prod and self.visible("products", prod, actor)) or (actor is not None and row["customer_id"] == actor)
         if table in ("categories", "service_categories", "service_activities"):
             return row["is_active"]
         if table == "vendor_services":
@@ -473,6 +480,8 @@ class FakeDB:
             row.setdefault("shop_image_paths", [])
             row.setdefault("service_area_postal_codes", [])
             row.setdefault("pickup_available", False)
+        if table == "product_reviews":
+            row.setdefault("is_published", True); row.setdefault("image_paths", []); row.setdefault("edited_at", None)
         if table == "products":
             row.setdefault("approval_status", "pending"); row.setdefault("is_active", True); row.setdefault("is_featured", False)
             row.setdefault("is_available", True); row.setdefault("stock_quantity", 0); row.setdefault("specifications", {})

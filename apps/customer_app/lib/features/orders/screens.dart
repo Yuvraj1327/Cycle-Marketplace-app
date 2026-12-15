@@ -9,6 +9,7 @@ import '../../core/utils/format.dart';
 import '../../core/widgets/cards.dart';
 import '../../core/widgets/common.dart';
 import '../checkout/screens.dart';
+import '../reviews/reviews_section.dart';
 import 'models.dart';
 import 'providers.dart';
 
@@ -289,50 +290,63 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                               ),
                             ),
                           for (final i in v.items)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 52,
-                                    height: 52,
-                                    child: AppNetworkImage(
-                                      i.imageUrl,
-                                      radius: 8,
-                                    ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          i.name,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                  child: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 52,
+                                        height: 52,
+                                        child: AppNetworkImage(
+                                          i.imageUrl,
+                                          radius: 8,
                                         ),
-                                        Text(
-                                          '${money(i.unitPrice)} × ${i.quantity}',
-                                          style: TextStyle(
-                                            color: context.palette.muted,
-                                            fontSize: 12,
-                                          ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              i.name,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            Text(
+                                              '${money(i.unitPrice)} × ${i.quantity}',
+                                              style: TextStyle(
+                                                color: context.palette.muted,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                      Text(
+                                        money(i.lineTotal),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  Text(
-                                    money(i.lineTotal),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                                OrderItemReviewAction(
+                                  orderId: o.summary.id,
+                                  orderItemId: i.id,
+                                  productName: i.name,
+                                  imageUrl: i.imageUrl,
+                                ),
+                              ],
                             ),
                         ],
                       ),

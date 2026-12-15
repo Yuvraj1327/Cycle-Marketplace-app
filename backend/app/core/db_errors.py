@@ -56,6 +56,9 @@ CM_ERRORS: dict[str, tuple[int, str]] = {
     "not_online_order": (409, "Only online orders can be paid online."),
     "order_not_payable": (409, "This order can no longer be paid."),
     "payment_window_expired": (409, "The payment window for this order has expired."),
+    # reviews
+    "review_not_eligible": (409, "This item can only be reviewed after it has been delivered and paid."),
+    "review_immutable": (409, "A review cannot be moved to another product or order."),
     # servicing
     "duplicate_booking": (409, "You already have an open booking for this service in that time slot."),
     "service_unavailable": (409, "This service is not available for booking right now."),

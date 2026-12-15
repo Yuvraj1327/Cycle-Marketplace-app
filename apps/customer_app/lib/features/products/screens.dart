@@ -15,6 +15,7 @@ import '../categories/category_art.dart';
 import '../wishlist/providers.dart';
 import 'models.dart';
 import 'providers.dart';
+import '../reviews/reviews_section.dart';
 import 'recommendations.dart';
 
 /// Product browsing + search. Search text, filters and sorting are sent to the BACKEND; this screen never filters results itself.
@@ -856,6 +857,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           ],
                         ],
                       ),
+                    ),
+                    ProductReviewsSection(
+                      productId: p.id,
+                      productName: p.name,
+                      imageUrl: p.imageUrl,
                     ),
                     ProductRecommendationsSection(productId: p.id),
                     const SizedBox(height: AppSpacing.lg),

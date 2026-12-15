@@ -18,6 +18,7 @@ from app.api.v1.endpoints import (
     payments,
     products,
     profiles,
+    reviews,
     service_bookings,
     services_public,
     vendor_bookings,
@@ -35,6 +36,7 @@ api_router.include_router(addresses.router)
 api_router.include_router(vendors.router)
 api_router.include_router(categories.router)
 api_router.include_router(products.router)
+api_router.include_router(reviews.router)
 api_router.include_router(banners.router)
 api_router.include_router(vendor_products.router)
 api_router.include_router(cart.router)
