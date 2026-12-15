@@ -8,7 +8,7 @@ from app.api.v1.responses import E400, E404, E422
 from app.core.dependencies import get_public_db
 from app.schemas.category import CategoryKind
 from app.schemas.common import Page
-from app.schemas.product import Condition, ProductDetail, ProductSummary, SortBy
+from app.schemas.product import Condition, ProductDetail, ProductRecommendations, ProductSummary, SortBy
 from app.services.catalog_service import CatalogService
 
 router = APIRouter(prefix="/products", tags=["Products"])
@@ -62,3 +62,15 @@ def featured_products(limit: int = Query(10, ge=1, le=50), service: CatalogServi
 )
 def product_detail(product_id: UUID, service: CatalogService = Depends(get_service)):
     return service.detail(product_id)
+
+
+@router.get(
+    "/{product_id}/recommendations", response_model=ProductRecommendations, summary="Related / more-from-category / similar products",
+    description="**Public.** Three lists for the product page: `related` (same category, same brand and nearest price first), `more_from_category` "
+    "(the rest of the category tree) and `similar` (same product type, same brand or within +/-30% of the price). Only approved, active, "
+    "in-stock listings; the viewed product is never included and no product appears in two lists. An empty list means nothing to show. "
+    "`category` / `root_category` / `product_type` are the filters for the app's View All links. 404 if the product is not publicly visible.",
+    responses={**E404, **E422},
+)
+def product_recommendations(product_id: UUID, limit: int = Query(10, ge=1, le=20), service: CatalogService = Depends(get_service)):
+    return service.recommendations(product_id, limit)

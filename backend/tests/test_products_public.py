@@ -138,3 +138,113 @@ def test_public_endpoints_use_the_anonymous_client_not_a_user(client, db):
     setup_market(db)
     client.get(P)
     assert db.tokens_used == []          # no user token was ever created for public reads
+
+
+# ---------------- recommendations ----------------
+def rec(client, pid, suffix=""):
+    return client.get(f"{P}/{pid}/recommendations{suffix}")
+
+
+def ids(section):
+    return [i["id"] for i in section]
+
+
+def test_recommendations_sections_exclude_self_and_never_overlap(client, db):
+    _, v = db.add_approved_vendor("Alpha")
+    new, used = db.add_category("new_cycle", "New Cycles"), db.add_category("used_cycle", "Used Cycles")
+    spare = db.add_category("spare_part", "Spare Parts")
+    brakes = db.add_category("spare_part", "Brakes", parent_id=spare["id"])
+    cur = db.add_product(v["id"], new, name="Cur", brand="Trek", price=10000.0, created_at="2026-01-01")
+    far = db.add_product(v["id"], new, name="Same cat far price", brand="Giant", price=90000.0, created_at="2026-01-02")
+    near = db.add_product(v["id"], new, name="Same cat near price", brand="Giant", price=10500.0, created_at="2026-01-03")
+    brand = db.add_product(v["id"], new, name="Same cat same brand", brand="Trek", price=60000.0, created_at="2026-01-04")
+    db.add_product(v["id"], used, name="Other type", brand="Trek", price=10000.0, created_at="2026-01-05")
+    b1 = db.add_product(v["id"], brakes, name="Brake pads", price=500.0)
+    r = rec(client, cur["id"])
+    assert r.status_code == 200
+    j = r.json()
+    # related: same category, same brand first, then nearest price
+    assert ids(j["related"]) == [brand["id"], near["id"], far["id"]]
+    # nothing left in the (flat) category tree for "more", and the viewed product is never listed
+    assert j["more_from_category"] == []
+    all_ids = ids(j["related"]) + ids(j["more_from_category"]) + ids(j["similar"])
+    assert cur["id"] not in all_ids and len(all_ids) == len(set(all_ids))
+    assert j["category"]["id"] == new["id"] and j["root_category"]["id"] == new["id"] and j["product_type"] == "new_cycle"
+    # sub-category product: related = same sub-category, more = rest of the root tree
+    other = db.add_product(v["id"], spare, name="Root part", price=450.0)
+    j2 = rec(client, b1["id"]).json()
+    assert ids(j2["related"]) == [] and ids(j2["more_from_category"]) == [other["id"]]
+    assert ids(j2["similar"]) == []                   # already shown above: no duplicates across sections
+    assert j2["category"]["id"] == brakes["id"] and j2["root_category"]["id"] == spare["id"]
+
+
+def test_recommendations_similar_uses_type_brand_and_price_band(client, db):
+    _, v = db.add_approved_vendor("Alpha")
+    new = db.add_category("new_cycle", "New Cycles")
+    mtb = db.add_category("new_cycle", "Mountain", parent_id=new["id"])
+    kids = db.add_category("new_cycle", "Kids Cycles")            # another root of the same product type
+    used = db.add_category("used_cycle", "Used Cycles")
+    cur = db.add_product(v["id"], mtb, name="Cur", brand="Trek", price=10000.0)
+    sibling = db.add_product(v["id"], new, name="Sibling", brand="Giant", price=99999.0)
+    in_band = db.add_product(v["id"], kids, name="In band", brand="Giant", price=12000.0)
+    same_brand = db.add_product(v["id"], kids, name="Same brand", brand="trek", price=50000.0)
+    db.add_product(v["id"], kids, name="Out of band", brand="Giant", price=50000.0)
+    db.add_product(v["id"], used, name="Other type", brand="Trek", price=10000.0)
+    j = rec(client, cur["id"]).json()
+    assert ids(j["related"]) == []
+    assert ids(j["more_from_category"]) == [sibling["id"]]                 # rest of the "New Cycles" tree
+    assert ids(j["similar"]) == [same_brand["id"], in_band["id"]]          # same brand first (case-insensitive), then the price band; same type only
+
+
+def test_recommendations_hide_unavailable_listings(client, db):
+    _, v = db.add_approved_vendor("Alpha")
+    _, gone = db.add_approved_vendor("Gone"); gone["verification_status"] = "suspended"
+    new = db.add_category("new_cycle", "New Cycles")
+    cur = db.add_product(v["id"], new, name="Cur")
+    ok = db.add_product(v["id"], new, name="Visible")
+    db.add_product(v["id"], new, name="Out of stock", stock_quantity=0)
+    db.add_product(v["id"], new, name="Unavailable", is_available=False)
+    db.add_product(v["id"], new, name="Inactive", is_active=False)
+    db.add_product(v["id"], new, name="Pending", approval_status="pending")
+    db.add_product(v["id"], new, name="Rejected", approval_status="rejected")
+    db.add_product(gone["id"], new, name="Suspended vendor")
+    j = rec(client, cur["id"]).json()
+    assert [i["name"] for i in j["related"]] == ["Visible"] and ids(j["related"]) == [ok["id"]]
+    assert j["more_from_category"] == [] and j["similar"] == []
+
+
+def test_recommendations_empty_limit_and_errors(client, db):
+    _, v = db.add_approved_vendor("Alpha")
+    new = db.add_category("new_cycle", "New Cycles")
+    only = db.add_product(v["id"], new, name="Only one")
+    assert rec(client, only["id"]).json()["related"] == []
+    for i in range(5):
+        db.add_product(v["id"], new, name=f"P{i}", created_at=f"2026-01-0{i + 1}")
+    j = rec(client, only["id"], "?limit=2").json()
+    assert len(j["related"]) == 2 and len(j["more_from_category"]) == 2 and len(j["similar"]) == 1
+    assert rec(client, only["id"], "?limit=0").status_code == 422 and rec(client, only["id"], "?limit=21").status_code == 422
+    assert rec(client, uuid.uuid4()).status_code == 404
+    hidden = db.add_product(v["id"], new, name="Hidden", approval_status="pending")
+    assert rec(client, hidden["id"]).status_code == 404
+    assert rec(client, "not-a-uuid").status_code == 422
+
+
+def test_recommendations_use_a_constant_number_of_queries(client, db, monkeypatch):
+    import tests.conftest as c
+    calls = {"n": 0}
+    original = c.FakeQuery.execute
+    monkeypatch.setattr(c.FakeQuery, "execute", lambda self: (calls.__setitem__("n", calls["n"] + 1), original(self))[1])
+    _, v = db.add_approved_vendor("Alpha")
+    new = db.add_category("new_cycle", "New Cycles")
+    cur = db.add_product(v["id"], new, name="Cur", brand="Trek")
+
+    def measure():
+        calls["n"] = 0
+        assert rec(client, cur["id"]).status_code == 200
+        return calls["n"]
+    for i in range(3):
+        db.add_product(v["id"], new, name=f"A{i}", brand="Trek")
+    few = measure()
+    for i in range(15):
+        db.add_product(v["id"], new, name=f"B{i}", brand="Trek")
+    assert measure() == few

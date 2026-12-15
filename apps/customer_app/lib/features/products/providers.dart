@@ -47,6 +47,13 @@ final productDetailProvider = FutureProvider.family
     .autoDispose<ProductDetail, String>(
       (ref, id) => ref.read(catalogRepositoryProvider).product(id),
     );
+
+/// No automatic retries (Riverpod 3 would keep the skeleton up for several seconds): a failure shows the small "Retry" row at once.
+final productRecommendationsProvider = FutureProvider.family
+    .autoDispose<ProductRecommendations, String>(
+      (ref, id) => ref.read(catalogRepositoryProvider).recommendations(id),
+      retry: (_, _) => null,
+    );
 final serviceCategoriesProvider = FutureProvider<List<ServiceCategory>>(
   (ref) => ref.read(serviceRepositoryProvider).categories(),
 );

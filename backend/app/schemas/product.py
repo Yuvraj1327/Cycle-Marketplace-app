@@ -155,6 +155,23 @@ class ProductSummary(BaseModel):
     created_at: datetime
 
 
+class CategoryBrief(BaseModel):
+    id: UUID
+    name: str
+
+
+class ProductRecommendations(BaseModel):
+    """Three de-duplicated, in-stock, public product lists for the product page. A section with no products is an empty list.
+    `category` / `root_category` / `product_type` tell the app which filter its "View All" links should open."""
+
+    category: CategoryBrief | None
+    root_category: CategoryBrief | None
+    product_type: CategoryKind
+    related: list[ProductSummary]
+    more_from_category: list[ProductSummary]
+    similar: list[ProductSummary]
+
+
 class ProductDetail(ProductSummary):
     description: str | None
     specifications: dict[str, Any]

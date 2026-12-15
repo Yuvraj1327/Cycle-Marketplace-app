@@ -65,9 +65,10 @@ class ProductSummary {
     required this.isFeatured,
     this.imageUrl,
     this.vendor,
+    this.categoryId,
   });
   final String id, name, productType, condition;
-  final String? brand, model, imageUrl;
+  final String? brand, model, imageUrl, categoryId;
   final double price;
   final bool isAvailable, inStock, isFeatured;
   final int stockQuantity;
@@ -87,8 +88,50 @@ class ProductSummary {
     isFeatured: j['is_featured'] == true,
     imageUrl: asStringOrNull(j['primary_image_url']),
     vendor: j['vendor'] is Map ? Seller.fromJson(asMap(j['vendor'])) : null,
+    categoryId: asStringOrNull(j['category_id']),
   );
   bool get isUsed => condition == 'used';
+}
+
+/// "Related / More from this category / Similar" for one product (GET /products/{id}/recommendations).
+/// The backend already hides inactive, unapproved and out-of-stock listings, excludes the viewed product and de-duplicates across lists.
+class ProductRecommendations {
+  const ProductRecommendations({
+    this.category,
+    this.rootCategory,
+    required this.productType,
+    this.related = const [],
+    this.moreFromCategory = const [],
+    this.similar = const [],
+  });
+  final ({String id, String name})? category, rootCategory;
+  final String productType;
+  final List<ProductSummary> related, moreFromCategory, similar;
+
+  bool get isEmpty =>
+      related.isEmpty && moreFromCategory.isEmpty && similar.isEmpty;
+
+  static ({String id, String name})? _ref(Object? v) {
+    if (v is! Map) return null;
+    final m = asMap(v);
+    final id = asStringOrNull(m['id']);
+    return id == null
+        ? null
+        : (id: id, name: asStringOrNull(m['name']) ?? 'Products');
+  }
+
+  static List<ProductSummary> _list(Object? v) =>
+      asMapList(v).map(ProductSummary.fromJson).toList();
+
+  factory ProductRecommendations.fromJson(Map<String, dynamic> j) =>
+      ProductRecommendations(
+        category: _ref(j['category']),
+        rootCategory: _ref(j['root_category']),
+        productType: (j['product_type'] as String?) ?? '',
+        related: _list(j['related']),
+        moreFromCategory: _list(j['more_from_category']),
+        similar: _list(j['similar']),
+      );
 }
 
 class ProductImage {

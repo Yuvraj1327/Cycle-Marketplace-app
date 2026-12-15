@@ -28,6 +28,19 @@ class CatalogRepository {
     asMap(await _api.get('/products/$id', auth: false)),
   );
 
+  Future<ProductRecommendations> recommendations(
+    String id, {
+    int limit = 10,
+  }) async => ProductRecommendations.fromJson(
+    asMap(
+      await _api.get(
+        '/products/$id/recommendations',
+        query: {'limit': limit},
+        auth: false,
+      ),
+    ),
+  );
+
   Future<List<Category>> categories({
     String? kind,
     String? parentId,
